@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ping's Studio</title>
+<link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Ping's Studio">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdf0ee;--card:#fffcfa;--ink:#4a3b42;--mute:#8d7b85;--line:#f2d9db;--accent:#c94f72;--soft:#fde6ea}
+@media (prefers-color-scheme:dark){:root{--bg:#231b20;--card:#2c2228;--ink:#f4e9ec;--mute:#b9a5ae;--line:#46343c;--accent:#f08aa5;--soft:#3a2830}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"LXGW WenKai TC","PingFang TC",system-ui,sans-serif;font-size:17px;padding:env(safe-area-inset-top) 0 calc(30px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto;padding:0 12px}
+h1{font-size:24px;margin:10px 0;text-align:center;color:var(--accent)}
+button,.btn,select,input{font:inherit;color:inherit}
+button,.btn{border:1.5px solid var(--line);border-radius:99px;min-height:42px;padding:6px 14px;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),var(--soft);box-shadow:inset 0 -3px 6px rgba(201,79,114,.12),0 2px 5px rgba(201,79,114,.12);display:inline-flex;align-items:center;justify-content:center;gap:4px}
+button.pri,.btn.pri{background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 55%),var(--accent);color:#fff;border:0}
+button.on{outline:2px solid var(--accent)}button:disabled{opacity:.45}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:8px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.th{flex:none;position:relative;width:76px;text-align:center;font-size:12px}
+.th img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:2px solid var(--line);display:block}
+.th.on img{border-color:var(--accent);border-width:3px}
+.stage{position:relative;margin:8px auto;touch-action:none;width:fit-content;max-width:100%;overflow:hidden}
+.stage canvas{display:block;max-width:100%}
+#box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 2000px rgba(0,0,0,.5);cursor:move}
+.h{position:absolute;width:34px;height:34px;margin:-17px}.h::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--accent);border:2px solid #fff}
+.res{max-width:100%;max-height:60vh;display:block;margin:8px auto;border-radius:12px}
+#cv{display:block;max-width:100%;max-height:55vh;margin:8px auto;border-radius:12px;background:#000}
+video{max-width:100%;max-height:60vh;display:block;margin:8px auto;border-radius:12px}
+.msg{text-align:center;color:var(--mute);font-size:14px;min-height:1.4em;margin-top:6px}
+input[type=text]{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:8px 12px;width:100%}
+select{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:6px 8px}
+[hidden]{display:none!important}
+#ov{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.stage{overflow:visible}.stage .h{touch-action:none;z-index:2}
+.ck{position:absolute;top:-2px;right:-2px;width:28px;height:28px;border-radius:50%;background:var(--card);border:2px solid var(--accent);color:var(--accent);line-height:24px;font-size:16px}
+.th.sel .ck{background:var(--accent);color:#fff}.th{padding-top:4px}
+input[type=range]{vertical-align:middle;width:170px}
+.strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:visible;margin-top:8px}
+.th{width:auto;min-width:0;border:2px solid var(--line);border-radius:16px;padding:6px}.th.on{border-color:var(--accent)}
+.th img,.th.on img{width:100%;height:150px;object-fit:contain;border:0;border-radius:8px}
+.tb{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}.tb button{min-height:40px;min-width:48px;font-size:20px;padding:0 8px}
+.ck{top:2px;right:2px}
+.th:not(.sel) .ck{color:transparent}
+#dock{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;margin-top:10px;text-align:center}#dock button{width:100%;min-height:50px}
+#big{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(10px + env(safe-area-inset-top)) 12px 40px;text-align:center}
+#bigList img{display:block;width:100%;max-width:640px;margin:0 auto 24px;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+</style></head><body><main>
+<h1>✿ Ping's Studio ✿</h1>
+<div class="tabs"><button id="tP" class="pri">✂️ 整理照片</button><button id="tV">🎬 做影片</button></div>
+<div class="card">
+  <div class="row" style="margin-top:0"><label>📁 <select id="folder" aria-label="資料夾"></select></label><button id="delF">🗑 刪除資料夾</button></div>
+  <div class="row"><input type="text" id="newName" placeholder="新資料夾名稱，例如：五年一班" style="flex:1;width:auto;min-width:0"><button id="newF">＋ 建立</button></div>
+  <div class="row" style="margin-top:0"><label class="btn pri">① 選照片<input id="files" type="file" accept="image/*" multiple hidden></label></div>
+  <div id="batch" hidden>
+    <div class="row"><button id="selAll">☑ 全選</button><button id="selNone">☐ 全不選</button><span id="selN"></span></div>
+    <div class="row"><button class="pri" id="bAuto">🪄 去掉桌面</button><button id="bL">↺ 往左轉</button><button id="bR">↻ 往右轉</button></div>
+    <div class="row"><button id="bReset">恢復原圖</button><button id="bDel">✕ 從清單拿掉</button></div>
+    
+  </div>
+  <div class="strip" id="strip"></div>
+  <div id="dock"><button class="pri" id="bSave">② 存到相簿</button><button id="press" hidden>② 看大圖，長按存到相簿</button><div class="msg" id="bMsg" style="background:var(--card);border-radius:12px"></div></div>
+  <div class="row"><button id="keep">📁 存進資料夾</button></div>
+  <div class="msg" id="fMsg"></div>
+  <div class="msg">照片只存在這支手機，不會上傳。原圖請留在相簿</div>
+</div>
+
+<section id="vP">
+<div class="card" id="editor" hidden>
+  <div class="row" style="margin-top:0"><button id="mRect" class="on">▭ 手動裁切</button><button id="mQuad">◇ 拖四角拉正</button></div>
+  <div class="stage" id="stage"><canvas id="src"></canvas><svg id="ov"><path id="shade" fill="rgba(0,0,0,.5)" fill-rule="evenodd"/><polygon id="poly" fill="none" stroke="#fff" stroke-width="2"/></svg></div>
+  <div class="row"><label>轉正微調 <input type="range" id="ang" min="-15" max="15" step="0.5" value="0"></label><span id="angV">0°</span></div>
+  <div class="row" id="ratios"></div>
+  <div class="row"><button id="auto">🪄 去掉桌面</button><button id="rot">↻ 往右轉</button><button id="reset">恢復原圖</button></div>
+  <div class="row"><button class="pri" id="save">只存這張</button></div>
+  <div class="msg" id="pMsg"></div>
+  <img class="res" id="res" alt="處理結果" hidden>
+</div>
+</section>
+
+<section id="vV" hidden>
+<div class="card">
+  <div class="row" style="margin-top:0"><button id="left">◀ 往前移</button><button id="right">往後移 ▶</button></div>
+  <div class="row"><label>尺寸 <select id="fmt"><option value="720x1280">直式 9:16</option><option value="1080x1080">方形 1:1</option><option value="1280x720">橫式 16:9</option></select></label>
+  <label>每張 <select id="sec"><option>2</option><option selected>3</option><option>4</option><option>5</option></select> 秒</label></div>
+  <div class="row"><input type="text" id="title" placeholder="片頭標題（可不填）"></div>
+  <div class="row"><label class="btn">🎵 加音樂<input id="music" type="file" accept="audio/*" hidden></label><button id="noMusic" hidden>✕ 不要音樂</button></div>
+  <div class="row"><button class="pri" id="make">🎬 製作影片</button></div>
+  <div class="msg" id="vMsg"></div>
+  <canvas id="cv" hidden></canvas>
+  <video id="vid" controls playsinline hidden></video>
+  <div class="row"><button class="pri" id="saveV" hidden>💾 儲存影片</button></div>
+</div>
+</section>
+</main>
+<div id="big" hidden><button class="pri" id="closeBig">✕ 回到清單</button><div class="msg" id="bigMsg"></div><div id="bigList"></div></div>
+<script>
+const $=i=>document.getElementById(i);
+let list=[],cur=-1,ratio=0,music=null,videoBlob=null,videoExt="mp4",busy=false;
+navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});
+function mk(w,h){const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+const full=()=>[[0,0],[1,0],[1,1],[0,1]];
+function decode(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
+// 原圖只在需要時解碼，批次很多張也不會吃光記憶體
+function orient(img,rot,ang,max){const s=Math.min(1,max/Math.max(img.width,img.height)),w=img.width*s,h=img.height*s,c=rot%2?mk(h,w):mk(w,h),g=c.getContext("2d");
+  g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.translate(c.width/2,c.height/2);g.rotate(rot*Math.PI/2+ang*Math.PI/180);g.drawImage(img,-w/2,-h/2,w,h);return c}
+function inset(c,ang){const a=Math.abs(ang)*Math.PI/180;if(!a)return full();const W=c.width,H=c.height,co=Math.cos(a),si=Math.sin(a),
+  k=Math.min(W/(W*co+H*si),H/(W*si+H*co)),x=(1-k)/2;return[[x,x],[1-x,x],[1-x,1-x],[x,1-x]]}
+const isRect=q=>Math.abs(q[0][1]-q[1][1])<.002&&Math.abs(q[3][1]-q[2][1])<.002&&Math.abs(q[0][0]-q[3][0])<.002&&Math.abs(q[1][0]-q[2][0])<.002;
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
+  for(let r=0;r<n;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let k=i;k<n;k++)A[r][k]-=f*A[i][k];b[r]-=f*b[i]}}return b.map((v,i)=>v/A[i][i])}
+function warp(c,q,max){const P=q.map(([x,y])=>[x*c.width,y*c.height]),d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let W=Math.max(d(P[0],P[1]),d(P[3],P[2])),H=Math.max(d(P[0],P[3]),d(P[1],P[2]));const s=Math.min(1,max/Math.max(W,H));W=Math.max(1,Math.round(W*s));H=Math.max(1,Math.round(H*s));
+  const o=mk(W,H),g=o.getContext("2d");
+  if(isRect(q)){g.drawImage(c,P[0][0],P[0][1],P[1][0]-P[0][0],P[3][1]-P[0][1],0,0,W,H);return o}
+  const A=[],b=[];[[0,0],[W,0],[W,H],[0,H]].forEach(([x,y],i)=>{const[u,v]=P[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)});
+  const[a,bb,cc,dd,e,f,gg,hh]=solve(A,b),sw=c.width,sh=c.height,S=c.getContext("2d").getImageData(0,0,sw,sh).data,out=g.createImageData(W,H),D=out.data;
+  let n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++,n+=4){const z=gg*x+hh*y+1,u=Math.max(0,Math.min(sw-1.001,(a*x+bb*y+cc)/z)),v=Math.max(0,Math.min(sh-1.001,(dd*x+e*y+f)/z)),
+    x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,i=(y0*sw+x0)*4,j=i+sw*4;
+    for(let k=0;k<3;k++)D[n+k]=(S[i+k]*(1-fx)+S[i+4+k]*fx)*(1-fy)+(S[j+k]*(1-fx)+S[j+4+k]*fx)*fy;D[n+3]=255}
+  g.putImageData(out,0,0);return o}
+const render=async(p,max)=>warp(orient(await decode(p.file),p.rot,p.ang,max),p.q,max);
+function preview(p){p.c=orient(p.img,p.rot,p.ang,1100)}
+function thumb(p){p.t=warp(p.c,p.q,440).toDataURL("image/jpeg",.75)}
+// 偵測畫面中的主體（作品、紙張、相框），回傳四個角
+function detect(c){const s=Math.min(1,320/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
+  const W=t.width,H=t.height,N=W*H,d=g.getImageData(0,0,W,H).data,lum=new Float32Array(N),hist=new Array(256).fill(0);
+  for(let i=0;i<N;i++){lum[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];hist[lum[i]|0]++}
+  let otsu=128,bv=0,w0=0,s0=0;const tot=hist.reduce((a,v,i)=>a+v*i,0);for(let i=0;i<256;i++){w0+=hist[i];s0+=hist[i]*i;if(!w0||w0===N)continue;const df=s0/w0-(tot-s0)/(N-w0),v=w0*(N-w0)*df*df;if(v>bv){bv=v;otsu=i}}
+  const ring=[[],[],[]];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<3||y<3||x>=W-3||y>=H-3)for(let k=0;k<3;k++)ring[k].push(d[(y*W+x)*4+k]);
+  const bg=ring.map(a=>a.sort((m,n)=>m-n)[a.length>>1]),far=i=>Math.abs(d[i*4]-bg[0])+Math.abs(d[i*4+1]-bg[1])+Math.abs(d[i*4+2]-bg[2]);
+  const tests=[...[otsu,45,58,72].map(v=>i=>lum[i]<v),...[otsu,165,195].map(v=>i=>lum[i]>v),...[50,80].map(v=>i=>far(i)>v)];
+  // 暖色差（紅減藍）：木桌偏紅棕、黑紙偏藍黑，比亮度更分得開
+  const warm=i=>d[i*4]-d[i*4+2],bw=warm2=>i=>warm(i)<warm2;
+  const rb=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<3||y<3||x>=W-3||y>=H-3)rb.push(warm(y*W+x));rb.sort((a,b)=>a-b);const edgeWarm=rb[Math.floor(rb.length*.6)];
+  if(edgeWarm>25)for(const f of[.25,.4,.55,.7])tests.push(bw(edgeWarm*f));
+  const morph=(m,grow)=>{for(const step of[1,W]){const o=new Uint8Array(N);for(let i=0;i<N;i++){let v=grow?0:1;for(let k=-2;k<=2;k++){const j=i+k*step,u=j>=0&&j<N&&(step>1||(j/W|0)===(i/W|0))?m[j]:grow?0:1;v=grow?v|u:v&u}o[i]=v}m=o}return m};
+  const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  // 量四條邊是不是真的落在顏色交界上
+  const edgeScore=q=>{const sides=[];for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],len=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/len,ny=(b[0]-a[0])/len;let hit=0,n=0;
+      for(let k=1;k<40;k++){const x=a[0]+(b[0]-a[0])*k/40,y=a[1]+(b[1]-a[1])*k/40;let best=0;
+        for(let off=-3;off<=3;off++){const x1=Math.round(x+nx*(off+2)),y1=Math.round(y+ny*(off+2)),x2=Math.round(x+nx*(off-2)),y2=Math.round(y+ny*(off-2));if(x1<0||y1<0||x1>=W||y1>=H||x2<0||y2<0||x2>=W||y2>=H)continue;
+          const i1=(y1*W+x1)*4,i2=(y2*W+x2)*4;best=Math.max(best,Math.abs(d[i1]-d[i2])+Math.abs(d[i1+1]-d[i2+1])+Math.abs(d[i1+2]-d[i2+2]))}
+        n++;if(best>45)hit++}
+      sides.push(hit/n)}return{min:Math.min(...sides),avg:sides.reduce((a,v)=>a+v)/4}};
+  const found=[];
+  for(const test of tests){let m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=test(i)?1:0;m=morph(morph(m,false),true);
+    let best=null;const seen=new Uint8Array(N),st=[];
+    for(let i=0;i<N;i++){if(!m[i]||seen[i])continue;seen[i]=1;st.push(i);const px=[];
+      while(st.length){const j=st.pop(),x=j%W;px.push(j);for(const n of[x?j-1:-1,x<W-1?j+1:-1,j-W,j+W])if(n>=0&&n<N&&m[n]&&!seen[n]){seen[n]=1;st.push(n)}}
+      if(!best||px.length>best.length)best=px}
+    if(!best||best.length<N*.2)continue;
+    // 外框（凸包）：貼到邊緣的彩色紙片不會讓作品被咬掉一塊
+    const pts=[];for(const j of best){const x=j%W,y=j/W|0;pts.push([x,y],[x+1,y],[x,y+1],[x+1,y+1])}pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const half=l=>{const h=[];for(const q of l){while(h.length>1&&cross(h[h.length-2],h[h.length-1],q)<=0)h.pop();h.push(q)}h.pop();return h},hull=[...half(pts),...half([...pts].reverse())];
+    const q=[null,null,null,null],v=[1e9,-1e9,-1e9,1e9];for(const[x,y]of hull){const a=x+y,b=x-y;if(a<v[0]){v[0]=a;q[0]=[x,y]}if(b>v[1]){v[1]=b;q[1]=[x,y]}if(a>v[2]){v[2]=a;q[2]=[x,y]}if(b<v[3]){v[3]=b;q[3]=[x,y]}}
+    let ha=0,ar=0;for(let i=0;i<hull.length;i++)ha+=cross([0,0],hull[i],hull[(i+1)%hull.length]);for(let i=0;i<4;i++)ar+=cross([0,0],q[i],q[(i+1)%4]);ha=Math.abs(ha/2);ar=Math.abs(ar/2);
+    if(ar>N*.975||ar<N*.3||ha/ar>1.08||ha/ar<.92)continue;
+    const sc=edgeScore(q);if(sc.min<.6||sc.avg<.75)continue;found.push({q,score:sc.avg+sc.min+.3*ar/N})}
+  if(!found.length)return null;
+  const n=found.sort((a,b)=>b.score-a.score)[0].q.map(([x,y])=>[x/W,y/H]);
+  if(Math.abs(n[0][1]-n[1][1])<.008&&Math.abs(n[3][1]-n[2][1])<.008&&Math.abs(n[0][0]-n[3][0])<.008&&Math.abs(n[1][0]-n[2][0])<.008){
+    const l=(n[0][0]+n[3][0])/2,r=(n[1][0]+n[2][0])/2,u=(n[0][1]+n[1][1])/2,b=(n[2][1]+n[3][1])/2;return[[l,u],[r,u],[r,b],[l,b]]}
+  return n}
+// 木桌等暖色背景：四邊各自從外往內找紙的邊，再擬合直線（橘色紙片之類的干擾會被排除）
+function deskQuad(c){const s=Math.min(1,700/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
+  const W=t.width,H=t.height,d=g.getImageData(0,0,W,H).data,warm=(x,y)=>{const i=(y*W+x)*4;return d[i]-d[i+2]};
+  const ring=[],m=Math.max(2,W*.01|0);for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(x<m||y<m||x>=W-m||y>=H-m)ring.push(warm(x,y));
+  ring.sort((a,b)=>a-b);const desk=ring[ring.length*.6|0];if(desk<30)return null;const th=desk*.4;
+  const run=Math.max(3,W*.012|0);
+  const side=(len,depth,at)=>{const pts=[];for(let u=len*.04|0;u<len*.96;u+=2){let n=0;for(let v=0;v<depth*.4;v++){const[x,y]=at(u,v);n=warm(x,y)<th?n+1:0;if(n===run){pts.push([u,v-run+1]);break}}}
+    if(pts.length<20)return null;let best=null,seed=7;const rnd=()=>(seed=(seed*48271)%2147483647)%pts.length;
+    for(let it=0;it<500;it++){const a=pts[rnd()],b=pts[rnd()];if(Math.abs(a[0]-b[0])<len*.15)continue;const k=(b[1]-a[1])/(b[0]-a[0]),o=a[1]-k*a[0];if(Math.abs(k)>.4)continue;
+      const inl=pts.filter(q=>Math.abs(q[1]-k*q[0]-o)<=1.8);if(!best||inl.length>best.length)best=inl}
+    if(!best||best.length<pts.length*.3)return null;
+    let sx=0,sy=0,xx=0,xy=0,n=best.length;for(const[x,y]of best){sx+=x;sy+=y;xx+=x*x;xy+=x*y}const k=(n*xy-sx*sy)/(n*xx-sx*sx);return{k,o:(sy-k*sx)/n+W*.004}};
+  const L=side(H,W,(u,v)=>[v,u]),R=side(H,W,(u,v)=>[W-1-v,u]),T=side(W,H,(u,v)=>[u,v]),B=side(W,H,(u,v)=>[u,H-1-v]);
+  if(!L||!R||!T||!B)return null;
+  // 左右邊 x = f(y)，上下邊 y = g(x)，兩兩相交得到四角
+  const meet=(vx,vk,hy,hk)=>{const x=(vx+vk*hy)/(1-vk*hk);return[x,hy+hk*x]};
+  const q=[meet(L.o,L.k,T.o,T.k),meet(W-R.o,-R.k,T.o,T.k),meet(W-R.o,-R.k,H-B.o,-B.k),meet(L.o,L.k,H-B.o,-B.k)];
+  return q.map(([x,y])=>[Math.max(0,Math.min(1,x/W)),Math.max(0,Math.min(1,y/H))])}
+function autoFix(p){const q=deskQuad(p.c)||detect(p.c);if(q){p.q=q;thumb(p);return true}
+  const r=trim(p.c);if(r){const{width:W,height:H}=p.c,x=r.x/W,y=r.y/H,x2=(r.x+r.w)/W,y2=(r.y+r.h)/H;p.q=[[x,y],[x2,y],[x2,y2],[x,y2]];thumb(p);return true}return false}
+// 偵測四周接近單一顏色的邊框
+function trim(c){const s=Math.min(1,600/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
+  const W=t.width,H=t.height,d=g.getImageData(0,0,W,H).data;
+  const flat=(n,at,ref)=>{let same=0;for(let j=0;j<n;j++){const i=at(j);if(Math.abs(d[i]-d[ref])+Math.abs(d[i+1]-d[ref+1])+Math.abs(d[i+2]-d[ref+2])<45)same++}return same/n>.98};
+  // 每一邊只裁掉跟最外圈同色的線，避免把畫面裡的純色一起切掉
+  let T=0,B=H-1,L=0,R=W-1;const top=(W>>1)*4,bot=((H-1)*W+(W>>1))*4;
+  while(T<H*.4&&flat(W,j=>(T*W+j)*4,top))T++;while(B>H*.6&&flat(W,j=>(B*W+j)*4,bot))B--;
+  const h=B-T+1,m=T+(h>>1),lf=m*W*4,rt=(m*W+W-1)*4;
+  while(L<W*.4&&flat(h,j=>((T+j)*W+L)*4,lf))L++;while(R>W*.6&&flat(h,j=>((T+j)*W+R)*4,rt))R--;
+  if(!T&&!L&&B===H-1&&R===W-1)return null;
+  const x=L?Math.ceil((L+1)/s):0,y=T?Math.ceil((T+1)/s):0,x2=R<W-1?Math.floor((R)/s):c.width,y2=B<H-1?Math.floor(B/s):c.height;
+  return{x,y,w:x2-x,h:y2-y}}
+let quad=false;
+const sel=()=>list.filter(p=>p.on);
+function strip(){persist();setTimeout(saveLabel,0);$("batch").hidden=!list.length;$("selN").textContent=sel().length?`只處理勾選的 ${sel().length}／${list.length} 張`:`沒勾選＝處理全部 ${list.length} 張`;
+  $("strip").replaceChildren(...list.map((p,i)=>{const d=document.createElement("div");d.className="th"+(i===cur?" on":"")+(p.on?" sel":"");const m=new Image();m.src=p.t;m.alt=p.name;
+    const btn=(t,label,fn,cls)=>{const b=document.createElement("button");b.textContent=t;b.ariaLabel=`第${i+1}張${label}`;if(cls){b.className=cls;b.style.minHeight="28px";b.style.padding="0"}b.onclick=e=>{e.stopPropagation();if(!busy)fn()};return b};
+    const bar=document.createElement("div");bar.className="tb";const n=document.createElement("span");n.textContent=i+1+(p.done===sig(p)?" 已存":"");
+    bar.append(btn("↺","左轉",()=>{turn(p,-1);redraw()}),n,btn("↻","右轉",()=>{turn(p,1);redraw()}));
+    const sv=document.createElement("button");sv.textContent="只存這張";sv.style.width="100%";sv.style.marginTop="6px";sv.onclick=async e=>{e.stopPropagation();if(busy)return;save(await toBlob(await render(p,4000)),p.name+"_裁切.jpg",$("bMsg"))};
+    d.append(m,bar,sv,btn("✓","勾選",()=>{p.on=!p.on;strip()},"ck"));d.onclick=()=>{if(busy)return;cur=i;show();$("editor").scrollIntoView({behavior:"smooth"})};return d}))}
+function redraw(){if(list[cur])show();else strip()}
+function show(){strip();$("res").hidden=true;$("pMsg").textContent="";const p=list[cur];$("editor").hidden=!p;if(!p)return;
+  const s=$("src"),mw=Math.min(($("editor").clientWidth||600)-60,p.c.width),mh=innerHeight*.52,k=Math.min(mw/p.c.width,mh/p.c.height,1);
+  s.width=p.c.width;s.height=p.c.height;s.style.width=p.c.width*k+"px";s.style.height=p.c.height*k+"px";s.getContext("2d").drawImage(p.c,0,0);
+  $("ang").value=p.ang;$("angV").textContent=p.ang+"°";quad=!isRect(p.q);$("mQuad").className=quad?"on":"";$("mRect").className=quad?"":"on";$("ratios").hidden=quad;box()}
+const hs=[0,1,2,3].map(i=>{const h=document.createElement("div");h.className="h";h.dataset.i=i;$("stage").append(h);
+  let on=false;h.onpointerdown=e=>{e.preventDefault();on=true;h.setPointerCapture(e.pointerId)};
+  h.onpointermove=e=>{if(!on)return;const p=list[cur],r=$("src").getBoundingClientRect(),cl=v=>Math.max(0,Math.min(1,v)),x=cl((e.clientX-r.left)/r.width),y=cl((e.clientY-r.top)/r.height),q=p.q;
+    if(quad)q[i]=[x,y];else{const o=q[(i+2)%4],L=i===0||i===3,T=i<2,m=.05;let x1=L?Math.min(x,o[0]-m):Math.max(x,o[0]+m),y1=T?Math.min(y,o[1]-m):Math.max(y,o[1]+m);
+      if(ratio){const k=p.c.width/p.c.height/ratio,maxH=T?o[1]:1-o[1];let w=Math.abs(x1-o[0]),hh=w*k;if(hh>maxH){hh=maxH;w=hh/k}x1=o[0]+(L?-w:w);y1=o[1]+(T?-hh:hh)}
+      const l=Math.min(x1,o[0]),rr=Math.max(x1,o[0]),u=Math.min(y1,o[1]),b=Math.max(y1,o[1]);p.q=[[l,u],[rr,u],[rr,b],[l,b]]}
+    box()};
+  h.onpointerup=h.onpointercancel=()=>{if(on){on=false;thumb(list[cur]);strip();$("res").hidden=true}};return h});
+function box(){const p=list[cur],w=$("src").clientWidth,h=$("src").clientHeight,P=p.q.map(([x,y])=>[x*w,y*h]),pts=P.map(a=>a.join(",")).join(" ");
+  $("poly").setAttribute("points",pts);$("shade").setAttribute("d",`M0 0H${w}V${h}H0Z M${P.map(a=>a.join(" ")).join(" L")}Z`);
+  P.forEach(([x,y],i)=>{hs[i].style.left=x+"px";hs[i].style.top=y+"px"})}
+function toRect(q){const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]),l=Math.min(...xs),r=Math.max(...xs),u=Math.min(...ys),b=Math.max(...ys);return[[l,u],[r,u],[r,b],[l,b]]}
+function mode(v){quad=v;$("mQuad").className=v?"on":"";$("mRect").className=v?"":"on";$("ratios").hidden=v;const p=list[cur];if(p&&!v){p.q=toRect(p.q);thumb(p);strip();box()}}
+$("mRect").onclick=()=>mode(false);$("mQuad").onclick=()=>mode(true);
+function setRatio(v){ratio=v;const p=list[cur];if(!p||!v)return;const r=toRect(p.q),W=p.c.width,H=p.c.height;let w=(r[1][0]-r[0][0])*W,h=w/v,mh=(r[2][1]-r[0][1])*H;if(h>mh){h=mh;w=h*v}
+  const cx=(r[0][0]+r[1][0])/2,cy=(r[0][1]+r[2][1])/2,dx=w/W/2,dy=h/H/2;p.q=[[cx-dx,cy-dy],[cx+dx,cy-dy],[cx+dx,cy+dy],[cx-dx,cy+dy]];box();thumb(p);strip();$("res").hidden=true}
+[["自由",0],["1:1",1],["3:4",.75],["4:3",4/3],["4:5",.8],["9:16",9/16]].forEach(([n,v],i)=>{const b=document.createElement("button");b.textContent=n;if(!i)b.className="on";b.onclick=()=>{[...$("ratios").children].forEach(x=>x.className="");b.className="on";setRatio(v)};$("ratios").append(b)});
+$("auto").onclick=()=>{const ok=autoFix(list[cur]);show();$("pMsg").textContent=ok?"已處理，可再拖角微調":"偵測不到邊界，請用「拖四角拉正」把角拖到作品四角"};
+function turn(p,d){p.rot=(p.rot+d+4)%4;preview(p);const P=p.q;p.q=d>0?[3,0,1,2].map(i=>[1-P[i][1],P[i][0]]):[1,2,3,0].map(i=>[P[i][1],1-P[i][0]]);thumb(p)}
+function reset(p){p.rot=0;p.ang=0;preview(p);p.q=full();thumb(p)}
+$("rot").onclick=()=>{turn(list[cur],1);show()};
+$("reset").onclick=()=>{reset(list[cur]);show()};
+$("ang").oninput=e=>{const p=list[cur];p.ang=+e.target.value;preview(p);p.q=inset(p.c,p.ang);const v=p.ang;show();$("angV").textContent=v+"°"};
+$("ang").onchange=()=>{thumb(list[cur]);strip()};
+const tickUI=()=>new Promise(r=>setTimeout(r,20));
+function lockUI(v){busy=v;document.querySelectorAll("button,input,select").forEach(e=>e.disabled=v)}
+async function each(label,fn){const s=sel().length?sel():[...list];if(!s.length){$("bMsg").textContent="請先選照片";return null}
+  lockUI(true);const failed=[];try{for(let i=0;i<s.length;i++){$("bMsg").textContent=`${label} ${i+1}／${s.length}`;await tickUI();try{if(await fn(s[i])===false)failed.push(list.indexOf(s[i])+1)}catch{failed.push(list.indexOf(s[i])+1)}}}finally{lockUI(false)}show();return{n:s.length,failed}}
+$("bAuto").onclick=async()=>{const r=await each("處理中",autoFix);if(r)$("bMsg").textContent=`完成 ${r.n-r.failed.length} 張`+(r.failed.length?`；第 ${r.failed.join("、")} 張偵測不到，請點開手動調`:"")};
+$("bL").onclick=async()=>{if(await each("旋轉中",p=>turn(p,-1)))$("bMsg").textContent="已左轉"};
+$("bR").onclick=async()=>{if(await each("旋轉中",p=>turn(p,1)))$("bMsg").textContent="已右轉"};
+$("bReset").onclick=async()=>{if(await each("還原中",reset))$("bMsg").textContent="已還原"};
+$("bDel").onclick=()=>{const n=sel().length;if(!n){$("bMsg").textContent="移除前請先勾選照片";return}list=list.filter(p=>!p.on);cur=-1;show();$("bMsg").textContent=`已移除 ${n} 張（手機相簿原圖還在）`};
+$("selAll").onclick=()=>{list.forEach(p=>p.on=true);strip()};
+$("selNone").onclick=()=>{list.forEach(p=>p.on=false);strip()};
+const toBlob=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.93));
+const save=(blob,name,msg)=>share([new File([blob],name,{type:blob.type})],msg);
+$("save").onclick=async()=>{const p=list[cur],b=await toBlob(await render(p,4000));const u=new FileReader();u.onload=()=>{$("res").src=u.result;$("res").hidden=false};u.readAsDataURL(b);save(b,p.name+"_裁切.jpg",$("pMsg"))};
+// 先在背景做好檔案，按下去才能馬上叫出 iPhone 的分享畫面
+const targets=()=>sel().length?sel():[...list];
+const sig=p=>JSON.stringify([p.id,p.rot,p.ang,p.q]);
+let pack={key:"",files:null},job=0,packTimer=null;
+function saveLabel(){const t=targets(),key=t.map(sig).join("|"),b=$("bSave");
+  if(!t.length){pack={key:"",files:null};b.textContent="② 存到相簿";return}
+  if(pack.key===key){if(pack.files)b.textContent=`② 存 ${t.length} 張到相簿`;return}
+  const mine=++job;pack={key,files:null};clearTimeout(packTimer);b.textContent="準備中…";
+  packTimer=setTimeout(async()=>{const out=[];try{for(const p of t){const blob=await toBlob(await render(p,3000));if(mine!==job)return;
+      out.push(new File([blob],`${p.name}_裁切_${out.length+1}.jpg`,{type:"image/jpeg"}));b.textContent=`準備中 ${out.length}／${t.length}`}
+    pack.files=out;b.textContent=`② 存 ${t.length} 張到相簿`}catch{if(mine===job){pack.key="";b.textContent="準備失敗，點我重試"}}},400)}
+async function share(files,msg){if(!navigator.canShare||!navigator.canShare({files})){msg.textContent="這個瀏覽器不能直接存，請用 iPhone 的 Safari 開";return}
+  try{await navigator.share({files});msg.textContent="完成。請到相簿確認"}catch(e){msg.textContent=e.name==="AbortError"?"已取消":"沒成功，請再按一次"}}
+$("bSave").onclick=()=>{if(busy)return;if(!targets().length){$("bMsg").textContent="請先選照片";return}
+  if(!pack.files){if(!pack.key)saveLabel();$("bMsg").textContent="還在準備，按鈕出現張數後再按";return}
+  share(pack.files,$("bMsg"))};
+// 原生長按存圖：不經過存檔確認，所以沒有次數限制
+let bigJob=0;
+$("press").onclick=async()=>{if(busy)return;const t=targets();if(!t.length){$("bMsg").textContent="請先選照片";return}
+  const mine=++bigJob;$("big").hidden=false;$("bigList").replaceChildren();
+  for(let i=0;i<t.length;i++){$("bigMsg").textContent=`準備中 ${i+1}／${t.length}`;await tickUI();
+    const b=await toBlob(await render(t[i],3000)),url=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+    if(mine!==bigJob)return;const m=new Image();m.src=url;m.alt="第"+(i+1)+"張";$("bigList").append(m)}
+  $("bigMsg").textContent=`按住圖片 → 選「儲存到照片」，一張張往下（共 ${t.length} 張）`};
+$("closeBig").onclick=()=>{bigJob++;$("big").hidden=true;$("bigList").replaceChildren()};
+// 資料夾與照片保存在這台裝置的瀏覽器裡（IndexedDB）
+let db=null,folders=[],fid=null,loading=true,timer=null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=(n,m="readonly")=>db.transaction(n,m).objectStore(n);
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open("pingstudio",1);r.onupgradeneeded=()=>{r.result.createObjectStore("folders",{keyPath:"id"});r.result.createObjectStore("files")};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const snapshot=()=>({...folders.find(f=>f.id===fid),photos:list.map(p=>({id:p.id,name:p.name,rot:p.rot,ang:p.ang,q:p.q}))});
+async function flush(){clearTimeout(timer);if(loading||!fid)return;const rec=snapshot(),old=folders.find(f=>f.id===fid),keep=new Set(rec.photos.map(x=>x.id)),gone=(old.photos||[]).filter(x=>!keep.has(x.id)),items=[...list];
+  folders[folders.indexOf(old)]=rec;folderMenu();if(!db)return;
+  try{for(const p of items)if(!p.stored){const blob=new Blob([await p.file.arrayBuffer()],{type:p.file.type});await req(store("files","readwrite").put(blob,p.id));p.stored=true}
+    await req(store("folders","readwrite").put(rec));for(const x of gone)await req(store("files","readwrite").delete(x.id));
+    $("fMsg").textContent=rec.photos.length?`已暫存 ${rec.photos.length} 張`:""}
+  catch{$("fMsg").textContent="保存失敗（可能空間不夠），請記得另存照片"}}
+function persist(){if(loading)return;clearTimeout(timer);timer=setTimeout(()=>{chain=chain.then(flush)},300)}
+let chain=Promise.resolve();
+$("keep").onclick=async()=>{if(busy)return;if(!list.length){$("fMsg").textContent="請先選照片";return}
+  $("fMsg").textContent="儲存中…";await(chain=chain.then(flush));const f=folders.find(x=>x.id===fid);
+  $("fMsg").textContent=db&&list.every(p=>p.stored)?`已暫存到「${f.name}」${list.length} 張（還沒進相簿）`:"這台裝置沒存成功，原圖請留在相簿"};
+function folderMenu(){$("folder").replaceChildren(...folders.map(f=>new Option(`${f.name}（${(f.photos||[]).length} 張）`,f.id,false,f.id===fid)))}
+async function addPhoto(blob,meta){const im=await decode(blob),s=Math.min(1,1100/Math.max(im.width,im.height)),img=mk(im.width*s,im.height*s);img.getContext("2d").drawImage(im,0,0,img.width,img.height);
+  const p={file:blob,img,rot:0,ang:0,q:full(),on:false,...meta};preview(p);return p}
+async function openFolder(id){lockUI(true);loading=true;fid=id;list=[];cur=-1;videoBlob=null;$("vid").hidden=true;$("saveV").hidden=true;$("vMsg").textContent="";$("bMsg").textContent="";
+  const rec=folders.find(f=>f.id===id);let bad=0;
+  for(const [i,m] of (rec.photos||[]).entries()){$("fMsg").textContent=`讀取中 ${i+1}／${rec.photos.length}`;try{const blob=db&&await req(store("files").get(m.id));if(!blob){bad++;continue}const p=await addPhoto(blob,{...m,stored:true});thumb(p);list.push(p)}catch{bad++}}
+  lockUI(false);folderMenu();show();loading=bad>0&&!list.length;$("fMsg").textContent=bad?bad+" 張讀不回來，請重新加入":"";try{localStorage.setItem("pingstudio.folder",id)}catch{}}
+const today=()=>{const t=new Date();return`${t.getMonth()+1}月${t.getDate()}日`};
+async function newFolder(name){const rec={id:uid(),name:name||today(),photos:[]};folders.push(rec);if(db)try{await req(store("folders","readwrite").put(rec))}catch{}await openFolder(rec.id)}
+$("folder").onchange=async e=>{const id=e.target.value;await (chain=chain.then(flush));await openFolder(id)};
+$("newF").onclick=async()=>{const n=$("newName").value.trim();await (chain=chain.then(flush));await newFolder(n);$("newName").value="";$("fMsg").textContent="已建立新資料夾"};
+let arm=null;
+$("delF").onclick=async()=>{const b=$("delF");if(!arm){b.textContent=`⚠️ 再按一次，刪掉這 ${list.length} 張`;arm=setTimeout(()=>{arm=null;b.textContent="🗑 刪除資料夾"},4000);return}
+  clearTimeout(arm);arm=null;b.textContent="🗑 刪除資料夾";clearTimeout(timer);await chain;const rec=folders.find(f=>f.id===fid);loading=true;
+  if(db)try{for(const m of rec.photos||[])await req(store("files","readwrite").delete(m.id));await req(store("folders","readwrite").delete(fid))}catch{}
+  folders=folders.filter(f=>f.id!==fid);if(folders.length)await openFolder(folders[folders.length-1].id);else await newFolder();$("fMsg").textContent="資料夾已刪掉"};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)chain=chain.then(flush)});
+(async()=>{lockUI(true);try{db=await openDB();folders=await req(store("folders").getAll())}catch{db=null;folders=[]}
+  folders.sort((a,b)=>a.id<b.id?-1:1);let last=null;try{last=localStorage.getItem("pingstudio.folder")}catch{}
+  if(folders.length)await openFolder((folders.find(f=>f.id===last)||folders[folders.length-1]).id);else await newFolder();
+  if(!db)$("fMsg").textContent="這裡無法保留照片，關掉 App 就會清空"})();
+$("files").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;let bad=0;lockUI(true);
+  for(let i=0;i<fs.length;i++){const f=fs[i];$("bMsg").textContent=`讀取中 ${i+1}／${fs.length}`;$("batch").hidden=false;try{const q=await addPhoto(f,{id:uid(),name:f.name.replace(/\.[^.]+$/,"")||"照片"});if(!autoFix(q)){thumb(q);q.miss=true}list.push(q)}catch{bad++}}
+  lockUI(false);loading=false;show();folderMenu();const miss=list.map((x,i)=>x.miss?i+1:0).filter(Boolean);$("bMsg").textContent=(bad?bad+" 張讀不到，請改用 JPG 或 PNG。":"")+(miss.length?`第 ${miss.join("、")} 張抓不到邊，請點開用「拖四角拉正」`:list.length?"已自動去邊，請檢查每一張":"")};
+function tab(v){if(busy)return;$("vP").hidden=v;$("vV").hidden=!v;$("tP").className=v?"":"pri";$("tV").className=v?"pri":"";if(!v)show()}
+$("tP").onclick=()=>tab(false);$("tV").onclick=()=>tab(true);
+function move(d){const j=cur+d;if(busy||!list[cur]||!list[j])return;[list[cur],list[j]]=[list[j],list[cur]];cur=j;strip()}
+$("left").onclick=()=>move(-1);$("right").onclick=()=>move(1);
+$("music").onchange=e=>{music=e.target.files[0]||null;if(music){$("vMsg").textContent="音樂："+music.name;$("noMusic").hidden=false}e.target.value=""};
+$("noMusic").onclick=()=>{music=null;$("noMusic").hidden=true;$("vMsg").textContent=""};
+function draw(g,W,H,img,alpha,zoom){g.globalAlpha=alpha;
+  const cover=Math.max(W/img.width,H/img.height),fit=Math.min(W/img.width,H/img.height);
+  g.save();g.filter="blur(24px) brightness(.7)";g.drawImage(img,(W-img.width*cover)/2,(H-img.height*cover)/2,img.width*cover,img.height*cover);g.restore();
+  const k=fit*zoom;g.drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k);g.globalAlpha=1}
+$("make").onclick=async()=>{
+  const msg=$("vMsg");if(!list.length){msg.textContent="請先選照片";return}
+  const cv=$("cv"),[W,H]=$("fmt").value.split("x").map(Number);cv.width=W;cv.height=H;
+  if(!window.MediaRecorder||!cv.captureStream){msg.textContent="這個瀏覽器不能做影片，請換 Safari 或 Chrome 開啟";return}
+  busy=true;$("make").disabled=true;$("vid").hidden=true;$("saveV").hidden=true;cv.hidden=false;
+  let ac=null,src=null,lock=null;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(music){ac=new AC();ac.resume()}
+    const g=cv.getContext("2d"),imgs=[];for(const p of list)imgs.push(await render(p,1600));const sec=+$("sec").value,title=$("title").value.trim(),total=imgs.length*sec;
+    g.fillStyle="#000";g.fillRect(0,0,W,H);
+    const stream=cv.captureStream(30);
+    if(music){const buf=await ac.decodeAudioData(await music.arrayBuffer()),dest=ac.createMediaStreamDestination(),gain=ac.createGain();
+      src=ac.createBufferSource();src.buffer=buf;src.loop=true;src.connect(gain);gain.connect(dest);gain.gain.setValueAtTime(1,ac.currentTime+Math.max(0,total-1.5));gain.gain.linearRampToValueAtTime(0,ac.currentTime+total);
+      dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}
+    const type=["video/mp4;codecs=avc1,mp4a","video/mp4","video/webm;codecs=vp9,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+    const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6}),chunks=[];
+    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    const done=new Promise((ok,no)=>{rec.onstop=ok;rec.onerror=no});
+    try{lock=await navigator.wakeLock?.request("screen")}catch{}
+    rec.start(500);src&&src.start();
+    const t0=performance.now();
+    await new Promise(ok=>{const tick=()=>{const t=(performance.now()-t0)/1000;if(t>=total)return ok();
+      const i=Math.floor(t/sec),u=t-i*sec;g.fillStyle="#000";g.fillRect(0,0,W,H);
+      if(i&&u<.6)draw(g,W,H,imgs[i-1],1,1.04);
+      draw(g,W,H,imgs[i],i?Math.min(1,u/.6):1,1+.04*u/sec);
+      if(title&&t<2.5){g.font=`bold ${W*.07}px "LXGW WenKai TC",sans-serif`;g.textAlign="center";g.lineWidth=W*.012;g.strokeStyle="#c94f72";g.fillStyle="#fff";g.strokeText(title,W/2,H*.82,W*.9);g.fillText(title,W/2,H*.82,W*.9)}
+      msg.textContent=`製作中 ${Math.round(t/total*100)}%（請停在這個畫面）`;setTimeout(tick,33)};tick()});
+    rec.stop();src&&src.stop();await done;
+    videoExt=type.includes("mp4")?"mp4":"webm";videoBlob=new Blob(chunks,{type:type.split(";")[0]});
+    if(!videoBlob.size)throw new Error("empty");
+    $("vid").src=URL.createObjectURL(videoBlob);$("vid").hidden=false;$("saveV").hidden=false;cv.hidden=true;msg.textContent=`完成，約 ${total} 秒`;
+  }catch(e){msg.textContent=music?"製作失敗，請換一個音樂檔或先不加音樂":"製作失敗，請減少照片張數再試";cv.hidden=true}
+  finally{ac&&ac.close();lock&&lock.release();busy=false;$("make").disabled=false}};
+$("saveV").onclick=()=>save(videoBlob,"Ping影片."+videoExt,$("vMsg"));
+</script></body></html>
