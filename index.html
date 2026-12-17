@@ -34,6 +34,7 @@ video{max-width:100%;max-height:60vh;display:block;margin:8px auto;border-radius
 input[type=text]{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:8px 12px;width:100%}
 select{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:6px 8px}
 [hidden]{display:none!important}
+body.tuck #batch,body.tuck #strip,body.tuck #dock,body.tuck #editor,body.tuck #res{display:none!important}
 #ov{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .stage{overflow:visible}.stage .h{touch-action:none;z-index:2}
 .ck{position:absolute;top:-2px;right:-2px;width:28px;height:28px;border-radius:50%;background:var(--card);border:2px solid var(--accent);color:var(--accent);line-height:24px;font-size:16px}
@@ -57,6 +58,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div class="row" id="putRow" hidden><button class="pri" id="put" style="width:100%"></button></div>
   <div class="row" style="margin-top:0"><label class="btn pri">① 選照片<input id="files" type="file" accept="image/*" multiple hidden></label></div>
   <label class="row" style="margin-top:8px;align-items:center;justify-content:flex-start"><input type="checkbox" id="noAuto" style="width:22px;height:22px;flex:none;margin:0 8px 0 0">選照片時不要自動去邊</label>
+  <div class="row" id="tuckRow" hidden><button id="tuck" style="width:100%"></button></div>
   <div id="batch" hidden>
     <div class="row"><button id="selAll">☑ 全選</button><button id="selNone">☐ 全不選</button><span id="selN"></span></div>
     <div class="row"><button class="pri" id="bAuto">🪄 去掉桌面</button><button id="bL">↺ 往左轉</button><button id="bR">↻ 往右轉</button></div>
@@ -67,7 +69,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div id="dock"><button class="pri" id="bSave">② 存到相簿</button><button id="press" hidden>② 看大圖，長按存到相簿</button><div class="msg" id="bMsg" style="background:var(--card);border-radius:12px"></div></div>
   <div class="row"><button id="keep">☁️ 存到雲端硬碟</button></div>
   <div class="msg" id="fMsg"></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ③</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ④</div>
 </div>
 
 <section id="vP">
@@ -201,7 +203,7 @@ function trim(c){const s=Math.min(1,600/Math.max(c.width,c.height)),t=mk(c.width
   return{x,y,w:x2-x,h:y2-y}}
 let quad=false;
 const sel=()=>list.filter(p=>p.on);
-function strip(){persist();setTimeout(saveLabel,0);setTimeout(putLabel,0);$("batch").hidden=!list.length;$("selN").textContent=sel().length?`只處理勾選的 ${sel().length}／${list.length} 張`:`沒勾選＝處理全部 ${list.length} 張`;
+function strip(){tuckView();persist();setTimeout(saveLabel,0);setTimeout(putLabel,0);$("batch").hidden=!list.length;$("selN").textContent=sel().length?`只處理勾選的 ${sel().length}／${list.length} 張`:`沒勾選＝處理全部 ${list.length} 張`;
   $("strip").replaceChildren(...list.map((p,i)=>{const d=document.createElement("div");d.className="th"+(i===cur?" on":"")+(p.on?" sel":"");const m=new Image();m.src=p.t;m.alt=p.name;
     const btn=(t,label,fn,cls)=>{const b=document.createElement("button");b.textContent=t;b.ariaLabel=`第${i+1}張${label}`;if(cls){b.className=cls;b.style.minHeight="28px";b.style.padding="0"}b.onclick=e=>{e.stopPropagation();if(!busy)fn()};return b};
     const bar=document.createElement("div");bar.className="tb";const n=document.createElement("span");n.textContent=i+1+(p.done===sig(p)?" 已存":"");
@@ -311,8 +313,13 @@ $("put").onclick=async()=>{if(busy)return;const name=$("newName").value.trim(),t
       if(rest.length)puts=[to,{...cur0,photos:rest}];else{puts=[to];del=cur0.id}}
     await new Promise((ok,no)=>{const x=db.transaction("folders","readwrite"),st=x.objectStore("folders");puts.forEach(r=>st.put(r));if(del)st.delete(del);x.oncomplete=ok;x.onerror=x.onabort=no});
     clearTimeout(timer);loading=true;folders=folders.filter(f=>f.id!==del&&!puts.some(r=>r.id===f.id)).concat(puts).sort((a,b)=>a.id<b.id?-1:1);
-    await openFolder(to.id);$("newName").value="";say(`✓ 已放進「${name}」，現在共 ${list.length} 張`);
+    await openFolder(to.id);setTuck(true);$("newName").value="";say(`✓ 已放進「${name}」，現在共 ${list.length} 張`);
   }catch{say("沒放成功，照片還在原本的資料夾")}finally{lockUI(false);putLabel()}};
+// 收起＝只是不顯示照片，不刪除；記住每個資料夾的狀態
+function tucked(){try{return JSON.parse(localStorage.getItem("pingstudio.tucked"))||[]}catch{return[]}}
+function tuckView(){const on=list.length>0&&tucked().includes(fid);document.body.classList.toggle("tuck",on);$("tuckRow").hidden=!list.length;$("tuck").textContent=on?`📂 打開看這 ${list.length} 張`:"📁 收起照片"}
+function setTuck(v){const a=tucked().filter(x=>x!==fid);if(v)a.push(fid);try{localStorage.setItem("pingstudio.tucked",JSON.stringify(a))}catch{}tuckView()}
+$("tuck").onclick=()=>setTuck(!tucked().includes(fid));
 function folderMenu(){$("folder").replaceChildren(...folders.map(f=>new Option(`${f.name}（${(f.photos||[]).length} 張）`,f.id,false,f.id===fid)))}
 async function addPhoto(blob,meta){const im=await decode(blob),s=Math.min(1,1100/Math.max(im.width,im.height)),img=mk(im.width*s,im.height*s);img.getContext("2d").drawImage(im,0,0,img.width,img.height);
   const p={file:blob,img,rot:0,ang:0,q:full(),on:false,...meta};preview(p);return p}
@@ -338,7 +345,7 @@ try{$("noAuto").checked=localStorage.getItem("pingstudio.noauto")==="1"}catch{}
 $("noAuto").onchange=()=>{try{localStorage.setItem("pingstudio.noauto",$("noAuto").checked?"1":"0")}catch{}};
 $("files").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;let bad=0;lockUI(true);
   for(let i=0;i<fs.length;i++){const f=fs[i];$("bMsg").textContent=`讀取中 ${i+1}／${fs.length}`;$("batch").hidden=false;try{const q=await addPhoto(f,{id:uid(),name:f.name.replace(/\.[^.]+$/,"")||"照片"});if($("noAuto").checked)thumb(q);else if(!autoFix(q)){thumb(q);q.miss=true}list.push(q)}catch{bad++}}
-  lockUI(false);loading=false;show();folderMenu();const miss=list.map((x,i)=>x.miss?i+1:0).filter(Boolean);$("bMsg").textContent=(bad?bad+" 張讀不到，請改用 JPG 或 PNG。":"")+(miss.length?`第 ${miss.join("、")} 張抓不到邊，請點開用「拖四角拉正」`:list.length?($("noAuto").checked?"照片已加入，沒有裁切":"已自動去邊，請檢查每一張"):"")};
+  lockUI(false);loading=false;setTuck(false);show();folderMenu();const miss=list.map((x,i)=>x.miss?i+1:0).filter(Boolean);$("bMsg").textContent=(bad?bad+" 張讀不到，請改用 JPG 或 PNG。":"")+(miss.length?`第 ${miss.join("、")} 張抓不到邊，請點開用「拖四角拉正」`:list.length?($("noAuto").checked?"照片已加入，沒有裁切":"已自動去邊，請檢查每一張"):"")};
 function tab(v){if(busy)return;$("vP").hidden=v;$("vV").hidden=!v;$("tP").className=v?"":"pri";$("tV").className=v?"pri":"";if(!v)show()}
 $("tP").onclick=()=>tab(false);$("tV").onclick=()=>tab(true);
 function move(d){const j=cur+d;if(busy||!list[cur]||!list[j])return;[list[cur],list[j]]=[list[j],list[cur]];cur=j;strip()}
