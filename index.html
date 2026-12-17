@@ -53,8 +53,10 @@ input[type=range]{vertical-align:middle;width:170px}
 <div class="tabs"><button id="tP" class="pri">✂️ 整理照片</button><button id="tV">🎬 做影片</button></div>
 <div class="card">
   <div class="row" style="margin-top:0"><label>📁 <select id="folder" aria-label="資料夾"></select></label><button id="delF">🗑 刪除資料夾</button></div>
-  <div class="row"><input type="text" id="newName" placeholder="新資料夾名稱，例如：五年一班" style="flex:1;width:auto;min-width:0"><button id="newF">＋ 建立</button></div>
+  <div class="row"><input type="text" id="newName" autocomplete="off" placeholder="資料夾名稱，例如：五年一班" style="flex:1;width:auto;min-width:0"><button id="newF">＋ 開空資料夾</button></div>
+  <div class="row" id="putRow" hidden><button class="pri" id="put" style="width:100%"></button></div>
   <div class="row" style="margin-top:0"><label class="btn pri">① 選照片<input id="files" type="file" accept="image/*" multiple hidden></label></div>
+  <label class="row" style="margin-top:8px;align-items:center;justify-content:flex-start"><input type="checkbox" id="noAuto" style="width:22px;height:22px;flex:none;margin:0 8px 0 0">選照片時不要自動去邊</label>
   <div id="batch" hidden>
     <div class="row"><button id="selAll">☑ 全選</button><button id="selNone">☐ 全不選</button><span id="selN"></span></div>
     <div class="row"><button class="pri" id="bAuto">🪄 去掉桌面</button><button id="bL">↺ 往左轉</button><button id="bR">↻ 往右轉</button></div>
@@ -65,7 +67,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div id="dock"><button class="pri" id="bSave">② 存到相簿</button><button id="press" hidden>② 看大圖，長按存到相簿</button><div class="msg" id="bMsg" style="background:var(--card);border-radius:12px"></div></div>
   <div class="row"><button id="keep">☁️ 存到雲端硬碟</button></div>
   <div class="msg" id="fMsg"></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ②</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ③</div>
 </div>
 
 <section id="vP">
@@ -199,7 +201,7 @@ function trim(c){const s=Math.min(1,600/Math.max(c.width,c.height)),t=mk(c.width
   return{x,y,w:x2-x,h:y2-y}}
 let quad=false;
 const sel=()=>list.filter(p=>p.on);
-function strip(){persist();setTimeout(saveLabel,0);$("batch").hidden=!list.length;$("selN").textContent=sel().length?`只處理勾選的 ${sel().length}／${list.length} 張`:`沒勾選＝處理全部 ${list.length} 張`;
+function strip(){persist();setTimeout(saveLabel,0);setTimeout(putLabel,0);$("batch").hidden=!list.length;$("selN").textContent=sel().length?`只處理勾選的 ${sel().length}／${list.length} 張`:`沒勾選＝處理全部 ${list.length} 張`;
   $("strip").replaceChildren(...list.map((p,i)=>{const d=document.createElement("div");d.className="th"+(i===cur?" on":"")+(p.on?" sel":"");const m=new Image();m.src=p.t;m.alt=p.name;
     const btn=(t,label,fn,cls)=>{const b=document.createElement("button");b.textContent=t;b.ariaLabel=`第${i+1}張${label}`;if(cls){b.className=cls;b.style.minHeight="28px";b.style.padding="0"}b.onclick=e=>{e.stopPropagation();if(!busy)fn()};return b};
     const bar=document.createElement("div");bar.className="tb";const n=document.createElement("span");n.textContent=i+1+(p.done===sig(p)?" 已存":"");
@@ -295,6 +297,22 @@ $("keep").onclick=async()=>{if(busy)return;const m=$("fMsg");
   if(!pack.files){if(!pack.key)saveLabel();m.textContent="照片還在準備，等上面的按鈕出現張數後再按一次";return}
   m.textContent="分享畫面往下滑 → 選「儲存到檔案」→ Google 雲端硬碟";await share(pack.files,m);
   if(m.textContent.startsWith("完成"))m.textContent="完成。請到雲端硬碟確認"};
+// 把目前的照片（有勾選就只放勾選的）放進指定名稱的資料夾；只改清單，不重複存檔
+function putLabel(){const n=$("newName").value.trim(),t=targets();$("putRow").hidden=!n||!t.length;$("put").textContent=`📁 把這 ${t.length} 張放進「${n}」`}
+$("newName").addEventListener("input",putLabel);
+$("put").onclick=async()=>{if(busy)return;const name=$("newName").value.trim(),t=targets(),m=$("fMsg"),say=x=>{m.textContent=x;$("bMsg").textContent=x};if(!name||!t.length)return;
+  lockUI(true);try{chain=chain.catch(()=>{}).then(flush);await chain;
+    if(!db||!t.every(p=>p.stored))throw 0;
+    const cur0=folders.find(f=>f.id===fid),ids=new Set(t.map(p=>p.id)),moved=cur0.photos.filter(x=>ids.has(x.id)),rest=cur0.photos.filter(x=>!ids.has(x.id));
+    let to=folders.find(f=>f.name===name),puts,del=null;
+    if(to===cur0){say(`照片已經在「${name}」了`);return}
+    if(!to&&!rest.length){to={...cur0,name};puts=[to]}
+    else{to=to?{...to,photos:[...(to.photos||[]),...moved]}:{id:uid(),name,photos:moved};
+      if(rest.length)puts=[to,{...cur0,photos:rest}];else{puts=[to];del=cur0.id}}
+    await new Promise((ok,no)=>{const x=db.transaction("folders","readwrite"),st=x.objectStore("folders");puts.forEach(r=>st.put(r));if(del)st.delete(del);x.oncomplete=ok;x.onerror=x.onabort=no});
+    clearTimeout(timer);loading=true;folders=folders.filter(f=>f.id!==del&&!puts.some(r=>r.id===f.id)).concat(puts).sort((a,b)=>a.id<b.id?-1:1);
+    await openFolder(to.id);$("newName").value="";say(`✓ 已放進「${name}」，現在共 ${list.length} 張`);
+  }catch{say("沒放成功，照片還在原本的資料夾")}finally{lockUI(false);putLabel()}};
 function folderMenu(){$("folder").replaceChildren(...folders.map(f=>new Option(`${f.name}（${(f.photos||[]).length} 張）`,f.id,false,f.id===fid)))}
 async function addPhoto(blob,meta){const im=await decode(blob),s=Math.min(1,1100/Math.max(im.width,im.height)),img=mk(im.width*s,im.height*s);img.getContext("2d").drawImage(im,0,0,img.width,img.height);
   const p={file:blob,img,rot:0,ang:0,q:full(),on:false,...meta};preview(p);return p}
@@ -305,7 +323,7 @@ async function openFolder(id){lockUI(true);loading=true;fid=id;list=[];cur=-1;vi
 const today=()=>{const t=new Date();return`${t.getMonth()+1}月${t.getDate()}日`};
 async function newFolder(name){const rec={id:uid(),name:name||today(),photos:[]};folders.push(rec);if(db)try{await req(store("folders","readwrite").put(rec))}catch{}await openFolder(rec.id)}
 $("folder").onchange=async e=>{const id=e.target.value;await (chain=chain.then(flush));await openFolder(id)};
-$("newF").onclick=async()=>{const n=$("newName").value.trim();await (chain=chain.then(flush));await newFolder(n);$("newName").value="";$("fMsg").textContent="已建立新資料夾"};
+$("newF").onclick=async()=>{const n=$("newName").value.trim();await (chain=chain.then(flush));await newFolder(n);$("newName").value="";putLabel();$("fMsg").textContent="已建立新資料夾"};
 let arm=null;
 $("delF").onclick=async()=>{const b=$("delF");if(!arm){b.textContent=`⚠️ 再按一次，刪掉這 ${list.length} 張`;arm=setTimeout(()=>{arm=null;b.textContent="🗑 刪除資料夾"},4000);return}
   clearTimeout(arm);arm=null;b.textContent="🗑 刪除資料夾";clearTimeout(timer);await chain;const rec=folders.find(f=>f.id===fid);loading=true;
@@ -316,9 +334,11 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)chain=chain
   folders.sort((a,b)=>a.id<b.id?-1:1);let last=null;try{last=localStorage.getItem("pingstudio.folder")}catch{}
   if(folders.length)await openFolder((folders.find(f=>f.id===last)||folders[folders.length-1]).id);else await newFolder();
   if(!db)$("fMsg").textContent="這裡無法保留照片，關掉 App 就會清空"})();
+try{$("noAuto").checked=localStorage.getItem("pingstudio.noauto")==="1"}catch{}
+$("noAuto").onchange=()=>{try{localStorage.setItem("pingstudio.noauto",$("noAuto").checked?"1":"0")}catch{}};
 $("files").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;let bad=0;lockUI(true);
-  for(let i=0;i<fs.length;i++){const f=fs[i];$("bMsg").textContent=`讀取中 ${i+1}／${fs.length}`;$("batch").hidden=false;try{const q=await addPhoto(f,{id:uid(),name:f.name.replace(/\.[^.]+$/,"")||"照片"});if(!autoFix(q)){thumb(q);q.miss=true}list.push(q)}catch{bad++}}
-  lockUI(false);loading=false;show();folderMenu();const miss=list.map((x,i)=>x.miss?i+1:0).filter(Boolean);$("bMsg").textContent=(bad?bad+" 張讀不到，請改用 JPG 或 PNG。":"")+(miss.length?`第 ${miss.join("、")} 張抓不到邊，請點開用「拖四角拉正」`:list.length?"已自動去邊，請檢查每一張":"")};
+  for(let i=0;i<fs.length;i++){const f=fs[i];$("bMsg").textContent=`讀取中 ${i+1}／${fs.length}`;$("batch").hidden=false;try{const q=await addPhoto(f,{id:uid(),name:f.name.replace(/\.[^.]+$/,"")||"照片"});if($("noAuto").checked)thumb(q);else if(!autoFix(q)){thumb(q);q.miss=true}list.push(q)}catch{bad++}}
+  lockUI(false);loading=false;show();folderMenu();const miss=list.map((x,i)=>x.miss?i+1:0).filter(Boolean);$("bMsg").textContent=(bad?bad+" 張讀不到，請改用 JPG 或 PNG。":"")+(miss.length?`第 ${miss.join("、")} 張抓不到邊，請點開用「拖四角拉正」`:list.length?($("noAuto").checked?"照片已加入，沒有裁切":"已自動去邊，請檢查每一張"):"")};
 function tab(v){if(busy)return;$("vP").hidden=v;$("vV").hidden=!v;$("tP").className=v?"":"pri";$("tV").className=v?"pri":"";if(!v)show()}
 $("tP").onclick=()=>tab(false);$("tV").onclick=()=>tab(true);
 function move(d){const j=cur+d;if(busy||!list[cur]||!list[j])return;[list[cur],list[j]]=[list[j],list[cur]];cur=j;strip()}
