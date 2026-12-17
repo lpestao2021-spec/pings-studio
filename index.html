@@ -69,7 +69,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div id="dock"><button class="pri" id="bSave">② 存到相簿</button><button id="press" hidden>② 看大圖，長按存到相簿</button><div class="msg" id="bMsg" style="background:var(--card);border-radius:12px"></div></div>
   <div class="row"><button id="keep">☁️ 存到雲端硬碟</button></div>
   <div class="msg" id="fMsg"></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ④</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ⑤</div>
 </div>
 
 <section id="vP">
@@ -316,14 +316,15 @@ $("put").onclick=async()=>{if(busy)return;const name=$("newName").value.trim(),t
     await openFolder(to.id);setTuck(true);$("newName").value="";say(`✓ 已放進「${name}」，現在共 ${list.length} 張`);
   }catch{say("沒放成功，照片還在原本的資料夾")}finally{lockUI(false);putLabel()}};
 // 收起＝只是不顯示照片，不刪除；記住每個資料夾的狀態
-function tucked(){try{return JSON.parse(localStorage.getItem("pingstudio.tucked"))||[]}catch{return[]}}
-function tuckView(){const on=list.length>0&&tucked().includes(fid);document.body.classList.toggle("tuck",on);$("tuckRow").hidden=!list.length;$("tuck").textContent=on?`📂 打開看這 ${list.length} 張`:"📁 收起照片"}
-function setTuck(v){const a=tucked().filter(x=>x!==fid);if(v)a.push(fid);try{localStorage.setItem("pingstudio.tucked",JSON.stringify(a))}catch{}tuckView()}
-$("tuck").onclick=()=>setTuck(!tucked().includes(fid));
+// 有照片的資料夾一律先收起；shown＝目前手動打開的那一個，不存檔
+let shown=null;
+function tuckView(){const on=list.length>0&&shown!==fid;document.body.classList.toggle("tuck",on);$("tuckRow").hidden=!list.length;$("tuck").textContent=on?`📂 打開看這 ${list.length} 張`:"📁 收起照片"}
+function setTuck(v){shown=v?null:fid;tuckView()}
+$("tuck").onclick=()=>setTuck(shown===fid);
 function folderMenu(){$("folder").replaceChildren(...folders.map(f=>new Option(`${f.name}（${(f.photos||[]).length} 張）`,f.id,false,f.id===fid)))}
 async function addPhoto(blob,meta){const im=await decode(blob),s=Math.min(1,1100/Math.max(im.width,im.height)),img=mk(im.width*s,im.height*s);img.getContext("2d").drawImage(im,0,0,img.width,img.height);
   const p={file:blob,img,rot:0,ang:0,q:full(),on:false,...meta};preview(p);return p}
-async function openFolder(id){lockUI(true);loading=true;fid=id;list=[];cur=-1;videoBlob=null;$("vid").hidden=true;$("saveV").hidden=true;$("vMsg").textContent="";$("bMsg").textContent="";
+async function openFolder(id){shown=null;lockUI(true);loading=true;fid=id;list=[];cur=-1;videoBlob=null;$("vid").hidden=true;$("saveV").hidden=true;$("vMsg").textContent="";$("bMsg").textContent="";
   const rec=folders.find(f=>f.id===id);let bad=0;
   for(const [i,m] of (rec.photos||[]).entries()){$("fMsg").textContent=`讀取中 ${i+1}／${rec.photos.length}`;try{const blob=db&&await req(store("files").get(m.id));if(!blob){bad++;continue}const p=await addPhoto(blob,{...m,stored:true});thumb(p);list.push(p)}catch{bad++}}
   lockUI(false);folderMenu();show();loading=bad>0&&!list.length;$("fMsg").textContent=bad?bad+" 張讀不回來，請重新加入":"";try{localStorage.setItem("pingstudio.folder",id)}catch{}}
