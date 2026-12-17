@@ -289,9 +289,15 @@ async function flush(){clearTimeout(timer);if(loading||!fid)return;const rec=sna
   catch{$("fMsg").textContent="保存失敗（可能空間不夠），請記得另存照片"}}
 function persist(){if(loading)return;clearTimeout(timer);timer=setTimeout(()=>{chain=chain.then(flush)},300)}
 let chain=Promise.resolve();
-$("keep").onclick=async()=>{if(busy)return;if(!list.length){$("fMsg").textContent="請先選照片";return}
-  $("fMsg").textContent="儲存中…";await(chain=chain.then(flush));const f=folders.find(x=>x.id===fid);
-  $("fMsg").textContent=db&&list.every(p=>p.stored)?`已暫存到「${f.name}」${list.length} 張（還沒進相簿）`:"這台裝置沒存成功，原圖請留在相簿"};
+$("keep").onclick=async()=>{if(busy)return;const k=$("keep"),m=$("fMsg"),done=(t,d)=>{m.textContent=d||"";k.textContent=t;k.disabled=false;setTimeout(()=>{k.textContent="📁 存進資料夾"},4000)};
+  if(!list.length){done("請先選照片");return}
+  k.disabled=true;k.textContent="儲存中…";m.textContent="";let slow;
+  try{chain=chain.catch(()=>{}).then(flush);await Promise.race([chain,new Promise((ok,no)=>{slow=setTimeout(no,15000)})])}
+  catch{done("⚠️ 沒存成功","存不進資料夾，請先按「② 存到相簿」，以免照片不見");return}
+  finally{clearTimeout(slow)}
+  const f=folders.find(x=>x.id===fid);
+  if(db&&f&&list.every(p=>p.stored))done(`✓ 已存進「${f.name}」${list.length} 張`,"存在這支手機的 App 裡，相簿不會多出資料夾");
+  else done("⚠️ 沒存成功","存不進資料夾，請先按「② 存到相簿」，以免照片不見")};
 function folderMenu(){$("folder").replaceChildren(...folders.map(f=>new Option(`${f.name}（${(f.photos||[]).length} 張）`,f.id,false,f.id===fid)))}
 async function addPhoto(blob,meta){const im=await decode(blob),s=Math.min(1,1100/Math.max(im.width,im.height)),img=mk(im.width*s,im.height*s);img.getContext("2d").drawImage(im,0,0,img.width,img.height);
   const p={file:blob,img,rot:0,ang:0,q:full(),on:false,...meta};preview(p);return p}
