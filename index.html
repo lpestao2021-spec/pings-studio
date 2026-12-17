@@ -63,9 +63,9 @@ input[type=range]{vertical-align:middle;width:170px}
   </div>
   <div class="strip" id="strip"></div>
   <div id="dock"><button class="pri" id="bSave">② 存到相簿</button><button id="press" hidden>② 看大圖，長按存到相簿</button><div class="msg" id="bMsg" style="background:var(--card);border-radius:12px"></div></div>
-  <div class="row"><button id="keep">📁 存進資料夾</button></div>
+  <div class="row"><button id="keep">☁️ 存到雲端硬碟</button></div>
   <div class="msg" id="fMsg"></div>
-  <div class="msg">照片只存在這支手機，不會上傳。原圖請留在相簿</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ②</div>
 </div>
 
 <section id="vP">
@@ -289,15 +289,12 @@ async function flush(){clearTimeout(timer);if(loading||!fid)return;const rec=sna
   catch{$("fMsg").textContent="保存失敗（可能空間不夠），請記得另存照片"}}
 function persist(){if(loading)return;clearTimeout(timer);timer=setTimeout(()=>{chain=chain.then(flush)},300)}
 let chain=Promise.resolve();
-$("keep").onclick=async()=>{if(busy)return;const k=$("keep"),m=$("fMsg"),done=(t,d)=>{m.textContent=d||"";k.textContent=t;k.disabled=false;setTimeout(()=>{k.textContent="📁 存進資料夾"},4000)};
-  if(!list.length){done("請先選照片");return}
-  k.disabled=true;k.textContent="儲存中…";m.textContent="";let slow;
-  try{chain=chain.catch(()=>{}).then(flush);await Promise.race([chain,new Promise((ok,no)=>{slow=setTimeout(no,15000)})])}
-  catch{done("⚠️ 沒存成功","存不進資料夾，請先按「② 存到相簿」，以免照片不見");return}
-  finally{clearTimeout(slow)}
-  const f=folders.find(x=>x.id===fid);
-  if(db&&f&&list.every(p=>p.stored))done(`✓ 已存進「${f.name}」${list.length} 張`,"存在這支手機的 App 裡，相簿不會多出資料夾");
-  else done("⚠️ 沒存成功","存不進資料夾，請先按「② 存到相簿」，以免照片不見")};
+// 網頁不能指定存到哪裡，只能叫出分享畫面，由使用者選「儲存到檔案」
+$("keep").onclick=async()=>{if(busy)return;const m=$("fMsg");
+  if(!targets().length){m.textContent="請先選照片";return}
+  if(!pack.files){if(!pack.key)saveLabel();m.textContent="照片還在準備，等上面的按鈕出現張數後再按一次";return}
+  m.textContent="分享畫面往下滑 → 選「儲存到檔案」→ Google 雲端硬碟";await share(pack.files,m);
+  if(m.textContent.startsWith("完成"))m.textContent="完成。請到雲端硬碟確認"};
 function folderMenu(){$("folder").replaceChildren(...folders.map(f=>new Option(`${f.name}（${(f.photos||[]).length} 張）`,f.id,false,f.id===fid)))}
 async function addPhoto(blob,meta){const im=await decode(blob),s=Math.min(1,1100/Math.max(im.width,im.height)),img=mk(im.width*s,im.height*s);img.getContext("2d").drawImage(im,0,0,img.width,img.height);
   const p={file:blob,img,rot:0,ang:0,q:full(),on:false,...meta};preview(p);return p}
