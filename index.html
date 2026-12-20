@@ -67,9 +67,10 @@ input[type=range]{vertical-align:middle;width:170px}
   </div>
   <div class="strip" id="strip"></div>
   <div id="dock"><button class="pri" id="bSave">② 存到相簿</button><button id="press" hidden>② 看大圖，長按存到相簿</button><div class="msg" id="bMsg" style="background:var(--card);border-radius:12px"></div></div>
-  <div class="row"><button id="keep">☁️ 存到雲端硬碟</button></div>
+  <div class="row"><button class="pri" id="keep">☁️ 整個資料夾存到 Google 雲端硬碟</button></div>
+  <div class="row"><button id="keep2" style="font-size:13px">備用：用分享畫面存（沒有資料夾）</button></div>
   <div class="msg" id="fMsg"></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/17 ⑤</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/21 ⑥</div>
 </div>
 
 <section id="vP">
@@ -101,6 +102,7 @@ input[type=range]{vertical-align:middle;width:170px}
 </section>
 </main>
 <div id="big" hidden><button class="pri" id="closeBig">✕ 回到清單</button><div class="msg" id="bigMsg"></div><div id="bigList"></div></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const $=i=>document.getElementById(i);
 let list=[],cur=-1,ratio=0,music=null,videoBlob=null,videoExt="mp4",busy=false;
@@ -294,7 +296,35 @@ async function flush(){clearTimeout(timer);if(loading||!fid)return;const rec=sna
 function persist(){if(loading)return;clearTimeout(timer);timer=setTimeout(()=>{chain=chain.then(flush)},300)}
 let chain=Promise.resolve();
 // 網頁不能指定存到哪裡，只能叫出分享畫面，由使用者選「儲存到檔案」
+// 直接用 Google 雲端硬碟 API：登入一次，自動開同名資料夾並把照片放進去
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GCID="896171693702-7sghqljc659sqj68kn3erpv7pdq46eh6.apps.googleusercontent.com";
+let gTok=null,gExp=0;
+function gToken(){return new Promise((ok,no)=>{
+  if(gTok&&Date.now()<gExp-60000)return ok(gTok);
+  if(!window.google||!google.accounts||!google.accounts.oauth2){no(new Error("gis"));return}
+  google.accounts.oauth2.initTokenClient({client_id:GCID,scope:"https://www.googleapis.com/auth/drive.file",
+    callback:r=>{if(r.error){no(new Error(r.error));return}gTok=r.access_token;gExp=Date.now()+(r.expires_in||3600)*1000;ok(gTok)},
+    error_callback:e=>no(new Error((e&&e.type)||"popup"))}).requestAccessToken({prompt:""})})}
+async function driveFolder(name,tok){const H={Authorization:"Bearer "+tok},key="pingstudio.drive."+fid;let id=null;try{id=localStorage.getItem(key)}catch{}
+  if(id){try{const r=await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,trashed`,{headers:H});if(r.ok){const j=await r.json();if(!j.trashed)return id}}catch{}}
+  const r=await fetch("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder"})});
+  if(!r.ok)throw new Error("folder "+r.status);id=(await r.json()).id;try{localStorage.setItem(key,id)}catch{}return id}
+async function driveUp(f,parent,tok){const b="ps"+uid(),meta=JSON.stringify({name:f.name,parents:[parent]});
+  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: image/jpeg\r\n\r\n`,f,`\r\n--${b}--`]);
+  const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"multipart/related; boundary="+b},body});
+  if(!r.ok)throw new Error("up "+r.status)}
 $("keep").onclick=async()=>{if(busy)return;const m=$("fMsg");
+  if(!targets().length){m.textContent="請先選照片";return}
+  if(!pack.files){if(!pack.key)saveLabel();m.textContent="照片還在準備，等上面的按鈕出現張數後再按一次";return}
+  const files=pack.files,name=(folders.find(f=>f.id===fid)||{}).name||"Ping's Studio",tp=gToken();
+  m.textContent="請在跳出的 Google 視窗登入並按「繼續」…";
+  try{const tok=await tp;m.textContent="建立雲端資料夾「"+name+"」…";const folder=await driveFolder(name,tok);let n=0;
+    for(const f of files){m.textContent=`上傳中 ${n+1}／${files.length}…`;await driveUp(f,folder,tok);n++}
+    m.innerHTML=`✅ 已存到雲端硬碟「${esc(name)}」資料夾（${n} 張）　<a href="https://drive.google.com/drive/folders/${folder}" target="_blank" rel="noopener">打開看</a>`}
+  catch(e){const t=String(e&&e.message||e);gTok=null;
+    m.textContent=/popup|access_denied|closed/.test(t)?"已取消登入，沒有上傳":/gis/.test(t)?"Google 登入還沒載入，請連上網路後再按一次":"上傳沒成功（"+t+"），可改按下面「備用」"}}
+$("keep2").onclick=async()=>{if(busy)return;const m=$("fMsg");
   if(!targets().length){m.textContent="請先選照片";return}
   if(!pack.files){if(!pack.key)saveLabel();m.textContent="照片還在準備，等上面的按鈕出現張數後再按一次";return}
   m.textContent="分享畫面往下滑 → 選「儲存到檔案」→ Google 雲端硬碟";await share(pack.files,m);
