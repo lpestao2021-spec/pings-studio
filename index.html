@@ -63,6 +63,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div id="batch" hidden>
     <div class="row"><button id="selAll">☑ 全選</button><button id="selNone">☐ 全不選</button><span id="selN"></span></div>
     <div class="row"><button class="pri" id="bAuto">🪄 去掉桌面</button><button id="bL">↺ 往左轉</button><button id="bR">↻ 往右轉</button></div>
+    <div class="row"><button class="pri" id="bHeld" style="width:100%">🖐 學生拿著作品拍的：只留作品並拉正</button></div>
     <div class="row"><button id="bReset">恢復原圖</button><button id="bDel">✕ 從清單拿掉</button></div>
     
   </div>
@@ -72,7 +73,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div class="row"><button id="keep2">📤 自己選位置存（不用登入 Google）</button></div>
   <div class="msg" id="fMsg"></div>
   <div class="row" id="dLink" hidden><a id="dA" class="btn pri" target="_blank" rel="noopener" style="text-decoration:none;width:100%;text-align:center;justify-content:center">📂 打開雲端資料夾看</a></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/21 ⑫</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/21 ⑬</div>
 </div>
 
 <section id="vP">
@@ -81,6 +82,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div class="stage" id="stage"><canvas id="src"></canvas><svg id="ov"><path id="shade" fill="rgba(0,0,0,.5)" fill-rule="evenodd"/><polygon id="poly" fill="none" stroke="#fff" stroke-width="2"/></svg></div>
   <div class="row"><label>轉正微調 <input type="range" id="ang" min="-15" max="15" step="0.5" value="0"></label><span id="angV">0°</span></div>
   <div class="row" id="ratios"></div>
+  <div class="row"><button id="held" style="width:100%">🖐 學生拿著作品拍的：只留作品並拉正</button></div>
   <div class="row"><button id="auto">🪄 去掉桌面</button><button id="rot">↻ 往右轉</button><button id="reset">恢復原圖</button></div>
   <div class="row"><button class="pri" id="save">只存這張</button></div>
   <div class="msg" id="pMsg"></div>
@@ -191,6 +193,66 @@ function deskQuad(c){const s=Math.min(1,700/Math.max(c.width,c.height)),t=mk(c.w
   const meet=(vx,vk,hy,hk)=>{const x=(vx+vk*hy)/(1-vk*hk);return[x,hy+hk*x]};
   const q=[meet(L.o,L.k,T.o,T.k),meet(W-R.o,-R.k,T.o,T.k),meet(W-R.o,-R.k,H-B.o,-B.k),meet(L.o,L.k,H-B.o,-B.k)];
   return q.map(([x,y])=>[Math.max(0,Math.min(1,x/W)),Math.max(0,Math.min(1,y/H))])}
+// 學生拿著作品拍照：找出作品（紙）的四個邊，不靠背景顏色
+function heldQuad(c){const s=Math.min(1,360/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
+  const W=t.width,H=t.height,N=W*H,d=g.getImageData(0,0,W,H).data,L0=new Float32Array(N),L=new Float32Array(N);
+  for(let i=0;i<N;i++)L0[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=0,n=0;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const X=x+u,Y=y+v;if(X>=0&&Y>=0&&X<W&&Y<H){a+=L0[Y*W+X];n++}}L[y*W+x]=a/n}
+  const mag=new Float32Array(N),th=new Float32Array(N);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,gx=L[i-W+1]+2*L[i+1]+L[i+W+1]-L[i-W-1]-2*L[i-1]-L[i+W-1],gy=L[i+W-1]+2*L[i+W]+L[i+W+1]-L[i-W-1]-2*L[i-W]-L[i-W+1];mag[i]=Math.hypot(gx,gy);th[i]=Math.atan2(gy,gx)}
+  const hist=new Uint32Array(1024);let mx=0;for(let i=0;i<N;i++)if(mag[i]>mx)mx=mag[i];for(let i=0;i<N;i++)hist[Math.min(1023,mag[i]/mx*1023|0)]++;
+  let acc0=0,T=0;for(let k=1023;k>=0;k--){acc0+=hist[k];if(acc0>N*.09){T=k/1023*mx;break}}T=Math.max(T,25);
+  const diag=Math.ceil(Math.hypot(W,H)),RW=2*diag+1,NA=180,A=new Float32Array(NA*RW),cs=[],sn=[];
+  for(let a=0;a<NA;a++){cs.push(Math.cos(a*Math.PI/180));sn.push(Math.sin(a*Math.PI/180))}
+  const edge=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(mag[i]<T)continue;edge.push(i);
+    const a0=Math.round(((th[i]*180/Math.PI)%180+180)%180);for(let da=-8;da<=8;da++){const a=(a0+da+NA)%NA,r=Math.round(x*cs[a]+y*sn[a])+diag;A[a*RW+r]+=mag[i]}}
+  // 找峰值
+  const peaks=[];for(let a=0;a<NA;a++)for(let r=2;r<RW-2;r++){const v=A[a*RW+r];if(v<=0)continue;let ok=true;
+    for(let da=-5;da<=5&&ok;da++){const b=(a+da+NA)%NA;for(let dr=-6;dr<=6;dr++){const rr=r+dr;if(rr<0||rr>=RW)continue;if(A[b*RW+rr]>v||(A[b*RW+rr]===v&&(da<0||(da===0&&dr<0)))){ok=false;break}}}
+    if(ok)peaks.push({a,rho:r-diag,v})}
+  peaks.sort((p,q)=>q.v-p.v);const lines=peaks.slice(0,28).filter(p=>p.v>peaks[0].v*.12);
+  if(lines.length<4)return null;
+  const nm=l=>[cs[l.a],sn[l.a]];
+  const inter=(p,q)=>{const[a,b]=nm(p),[c2,e]=nm(q),det=a*e-b*c2;if(Math.abs(det)<.2)return null;return[(p.rho*e-b*q.rho)/det,(a*q.rho-c2*p.rho)/det]};
+  const adiff=(p,q)=>{const x=Math.abs(p.a-q.a);return Math.min(x,180-x)};
+  const sep=(p,q)=>{const[a,b]=nm(p),[c2,e]=nm(q);const sg=a*c2+b*e<0?-1:1;return Math.abs(p.rho-sg*q.rho)};
+  const minD=Math.min(W,H);const pairs=[];
+  for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++)if(adiff(lines[i],lines[j])<=22&&sep(lines[i],lines[j])>=.22*minD)pairs.push([i,j]);
+  const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const mid=p=>(p.a+90)%180;
+  // 沿著一條邊檢查是否真的有邊緣（畫面外的部分算一半分）
+  const support=(P,Q)=>{const len=dist(P,Q);if(len<5)return 0;const nx=-(Q[1]-P[1])/len,ny=(Q[0]-P[0])/len,ang=Math.atan2(nx,ny);let hit=0,n=0;
+    const na=Math.atan2(ny,nx);
+    for(let k=0;k<=48;k++){const x=P[0]+(Q[0]-P[0])*k/48,y=P[1]+(Q[1]-P[1])*k/48;n++;
+      if(x<-1||y<-1||x>W||y>H){hit+=.3;continue}
+      let ok=false;for(let o=-2;o<=2&&!ok;o++){const X=Math.round(x+nx*o),Y=Math.round(y+ny*o);if(X<1||Y<1||X>=W-1||Y>=H-1)continue;const i=Y*W+X;if(mag[i]<T)continue;
+        let da=Math.abs(th[i]-na)%Math.PI;da=Math.min(da,Math.PI-da);if(da<.45)ok=true}
+      if(ok)hit++}
+    return hit/n};
+  let best=null;
+  for(let p=0;p<pairs.length;p++)for(let q=p+1;q<pairs.length;q++){const[i,j]=pairs[p],[k,l]=pairs[q];if(i===k||i===l||j===k||j===l)continue;
+    const a1=lines[i],a2=lines[j],b1=lines[k],b2=lines[l];let dd=Math.abs(((a1.a+a2.a)/2)-((b1.a+b2.a)/2));dd=Math.min(dd,180-dd);if(dd<55)continue;
+    const c1=inter(a1,b1),c2=inter(a1,b2),c3=inter(a2,b2),c4=inter(a2,b1);if(!c1||!c2||!c3||!c4)continue;
+    let Q=[c1,c2,c3,c4];const ctr=[(c1[0]+c2[0]+c3[0]+c4[0])/4,(c1[1]+c2[1]+c3[1]+c4[1])/4];
+    if(!Q.every(([x,y])=>x>-.12*W&&x<1.12*W&&y>-.12*H&&y<1.12*H))continue;
+    const sg=cross(Q[0],Q[1],Q[2]);if(Q.some((_,m)=>cross(Q[m],Q[(m+1)%4],Q[(m+2)%4])*sg<=0))continue;
+    const area=Math.abs((cross(Q[0],Q[1],Q[2])+cross(Q[0],Q[2],Q[3]))/2);if(area<N*.08||area>N*1.1)continue;
+    const sd=[dist(Q[0],Q[1]),dist(Q[1],Q[2]),dist(Q[2],Q[3]),dist(Q[3],Q[0])];if(Math.min(...sd)<.18*minD)continue;
+    const asp=((sd[0]+sd[2])/2)/((sd[1]+sd[3])/2);if(asp<.4||asp>2.6)continue;
+    const ang=Q.map((_,m)=>{const a=Q[(m+3)%4],b=Q[m],c=Q[(m+1)%4],v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];return Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/Math.hypot(...v1)/Math.hypot(...v2))*180/Math.PI});
+    if(ang.some(x=>x<58||x>122))continue;
+    const sp=[0,1,2,3].map(m=>support(Q[m],Q[(m+1)%4])),avg=sp.reduce((a,v)=>a+v)/4,mn=Math.min(...sp);
+    if(avg<.5||mn<.2)continue;
+    const score=avg+.25*mn+.12*Math.min(1,area/N);
+    if(!best||score>best.score)best={score,Q,lines:[a1,b1,a2,b2],avg,mn}}
+  if(!best)return null;
+  // 讓四個角依序：左上、右上、右下、左下
+  let Q=best.Q;const cx=Q.reduce((a,p)=>a+p[0],0)/4,cy=Q.reduce((a,p)=>a+p[1],0)/4;
+  Q=Q.map(p=>({p,a:Math.atan2(p[1]-cy,p[0]-cx)})).sort((u,v)=>u.a-v.a).map(o=>o.p);
+  let k0=0,bs=1e9;Q.forEach((p,i)=>{const v=p[0]+p[1];if(v<bs){bs=v;k0=i}});Q=[0,1,2,3].map(i=>Q[(k0+i)%4]);
+  return Q.map(([x,y])=>[Math.max(0,Math.min(1,x/W)),Math.max(0,Math.min(1,y/H))])}
+function heldFix(p){const q=heldQuad(p.c);if(!q)return false;p.q=q;thumb(p);return true}
 function autoFix(p){const q=deskQuad(p.c)||detect(p.c);if(q){p.q=q;thumb(p);return true}
   const r=trim(p.c);if(r){const{width:W,height:H}=p.c,x=r.x/W,y=r.y/H,x2=(r.x+r.w)/W,y2=(r.y+r.h)/H;p.q=[[x,y],[x2,y],[x2,y2],[x,y2]];thumb(p);return true}return false}
 // 偵測四周接近單一顏色的邊框
@@ -236,6 +298,7 @@ $("mRect").onclick=()=>mode(false);$("mQuad").onclick=()=>mode(true);
 function setRatio(v){ratio=v;const p=list[cur];if(!p||!v)return;const r=toRect(p.q),W=p.c.width,H=p.c.height;let w=(r[1][0]-r[0][0])*W,h=w/v,mh=(r[2][1]-r[0][1])*H;if(h>mh){h=mh;w=h*v}
   const cx=(r[0][0]+r[1][0])/2,cy=(r[0][1]+r[2][1])/2,dx=w/W/2,dy=h/H/2;p.q=[[cx-dx,cy-dy],[cx+dx,cy-dy],[cx+dx,cy+dy],[cx-dx,cy+dy]];box();thumb(p);strip();$("res").hidden=true}
 [["自由",0],["1:1",1],["3:4",.75],["4:3",4/3],["4:5",.8],["9:16",9/16]].forEach(([n,v],i)=>{const b=document.createElement("button");b.textContent=n;if(!i)b.className="on";b.onclick=()=>{[...$("ratios").children].forEach(x=>x.className="");b.className="on";setRatio(v)};$("ratios").append(b)});
+$("held").onclick=()=>{const ok=heldFix(list[cur]);show();$("pMsg").textContent=ok?"已抓出作品並拉正，可再拖角微調":"找不到作品邊界，請用「拖四角拉正」把角拖到作品四角"};
 $("auto").onclick=()=>{const ok=autoFix(list[cur]);show();$("pMsg").textContent=ok?"已處理，可再拖角微調":"偵測不到邊界，請用「拖四角拉正」把角拖到作品四角"};
 function turn(p,d){p.rot=(p.rot+d+4)%4;preview(p);const P=p.q;p.q=d>0?[3,0,1,2].map(i=>[1-P[i][1],P[i][0]]):[1,2,3,0].map(i=>[P[i][1],1-P[i][0]]);thumb(p)}
 function reset(p){p.rot=0;p.ang=0;preview(p);p.q=full();thumb(p)}
@@ -248,6 +311,7 @@ function lockUI(v){busy=v;document.querySelectorAll("button,input,select").forEa
 async function each(label,fn){const s=sel().length?sel():[...list];if(!s.length){$("bMsg").textContent="請先選照片";return null}
   lockUI(true);const failed=[];try{for(let i=0;i<s.length;i++){$("bMsg").textContent=`${label} ${i+1}／${s.length}`;await tickUI();try{if(await fn(s[i])===false)failed.push(list.indexOf(s[i])+1)}catch{failed.push(list.indexOf(s[i])+1)}}}finally{lockUI(false)}show();return{n:s.length,failed}}
 $("bAuto").onclick=async()=>{const r=await each("處理中",autoFix);if(r)$("bMsg").textContent=`完成 ${r.n-r.failed.length} 張`+(r.failed.length?`；第 ${r.failed.join("、")} 張偵測不到，請點開手動調`:"")};
+$("bHeld").onclick=async()=>{const r=await each("找作品四角",heldFix);if(r)$("bMsg").textContent=`完成 ${r.n-r.failed.length} 張，請看一下是否準確；不準的點開用「拖四角拉正」微調`+(r.failed.length?`；第 ${r.failed.join("、")} 張找不到作品邊界，請點開手動拖四角`:"")};
 $("bL").onclick=async()=>{if(await each("旋轉中",p=>turn(p,-1)))$("bMsg").textContent="已左轉"};
 $("bR").onclick=async()=>{if(await each("旋轉中",p=>turn(p,1)))$("bMsg").textContent="已右轉"};
 $("bReset").onclick=async()=>{if(await each("還原中",reset))$("bMsg").textContent="已還原"};
