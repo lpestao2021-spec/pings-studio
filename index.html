@@ -73,7 +73,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div class="row"><button id="keep2">📤 自己選位置存（不用登入 Google）</button></div>
   <div class="msg" id="fMsg"></div>
   <div class="row" id="dLink" hidden><a id="dA" class="btn pri" target="_blank" rel="noopener" style="text-decoration:none;width:100%;text-align:center;justify-content:center">📂 打開雲端資料夾看</a></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/21 ⑬</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/24 ⑭</div>
 </div>
 
 <section id="vP">
@@ -253,7 +253,12 @@ function heldQuad(c){const s=Math.min(1,360/Math.max(c.width,c.height)),t=mk(c.w
   let k0=0,bs=1e9;Q.forEach((p,i)=>{const v=p[0]+p[1];if(v<bs){bs=v;k0=i}});Q=[0,1,2,3].map(i=>Q[(k0+i)%4]);
   return Q.map(([x,y])=>[Math.max(0,Math.min(1,x/W)),Math.max(0,Math.min(1,y/H))])}
 function heldFix(p){const q=heldQuad(p.c);if(!q)return false;p.q=q;thumb(p);return true}
-function autoFix(p){const q=deskQuad(p.c)||detect(p.c);if(q){p.q=q;thumb(p);return true}
+// 桌面是深色（黑桌）時，改用邊線偵測找作品，比靠顏色分更穩
+function darkDesk(c){const s=Math.min(1,300/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
+  const W=t.width,H=t.height,d=g.getImageData(0,0,W,H).data,a=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<4||y<4||x>=W-4||y>=H-4){const i=(y*W+x)*4;a.push(.3*d[i]+.59*d[i+1]+.11*d[i+2])}
+  a.sort((m,n)=>m-n);return a[a.length>>1]<105}
+function shrinkQ(q,k){const cx=q.reduce((a,p)=>a+p[0],0)/4,cy=q.reduce((a,p)=>a+p[1],0)/4;return q.map(([x,y])=>[x+(cx-x)*k,y+(cy-y)*k])}
+function autoFix(p){let q=null;if(darkDesk(p.c)){q=heldQuad(p.c);if(q)q=shrinkQ(q,.004)}if(!q)q=deskQuad(p.c)||detect(p.c)||heldQuad(p.c);if(q){p.q=q;thumb(p);return true}
   const r=trim(p.c);if(r){const{width:W,height:H}=p.c,x=r.x/W,y=r.y/H,x2=(r.x+r.w)/W,y2=(r.y+r.h)/H;p.q=[[x,y],[x2,y],[x2,y2],[x,y2]];thumb(p);return true}return false}
 // 偵測四周接近單一顏色的邊框
 function trim(c){const s=Math.min(1,600/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
