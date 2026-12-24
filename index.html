@@ -73,7 +73,7 @@ input[type=range]{vertical-align:middle;width:170px}
   <div class="row"><button id="keep2">📤 自己選位置存（不用登入 Google）</button></div>
   <div class="msg" id="fMsg"></div>
   <div class="row" id="dLink" hidden><a id="dA" class="btn pri" target="_blank" rel="noopener" style="text-decoration:none;width:100%;text-align:center;justify-content:center">📂 打開雲端資料夾看</a></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/24 ⑭</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/24 ⑮</div>
 </div>
 
 <section id="vP">
@@ -194,7 +194,7 @@ function deskQuad(c){const s=Math.min(1,700/Math.max(c.width,c.height)),t=mk(c.w
   const q=[meet(L.o,L.k,T.o,T.k),meet(W-R.o,-R.k,T.o,T.k),meet(W-R.o,-R.k,H-B.o,-B.k),meet(L.o,L.k,H-B.o,-B.k)];
   return q.map(([x,y])=>[Math.max(0,Math.min(1,x/W)),Math.max(0,Math.min(1,y/H))])}
 // 學生拿著作品拍照：找出作品（紙）的四個邊，不靠背景顏色
-function heldQuad(c){const s=Math.min(1,360/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
+function heldQuad(c,dark){const s=Math.min(1,360/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
   const W=t.width,H=t.height,N=W*H,d=g.getImageData(0,0,W,H).data,L0=new Float32Array(N),L=new Float32Array(N);
   for(let i=0;i<N;i++)L0[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=0,n=0;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const X=x+u,Y=y+v;if(X>=0&&Y>=0&&X<W&&Y<H){a+=L0[Y*W+X];n++}}L[y*W+x]=a/n}
@@ -244,7 +244,11 @@ function heldQuad(c){const s=Math.min(1,360/Math.max(c.width,c.height)),t=mk(c.w
     if(ang.some(x=>x<58||x>122))continue;
     const sp=[0,1,2,3].map(m=>support(Q[m],Q[(m+1)%4])),avg=sp.reduce((a,v)=>a+v)/4,mn=Math.min(...sp);
     if(avg<.5||mn<.2)continue;
-    const score=avg+.25*mn+.12*Math.min(1,area/N);
+    let dk=0;
+    if(dark){const o=[0,1,2,3].map(m=>{const P=Q[m],R=Q[(m+1)%4],len=dist(P,R);let nx=-(R[1]-P[1])/len,ny=(R[0]-P[0])/len;if(nx*(ctr[0]-P[0])+ny*(ctr[1]-P[1])>0){nx=-nx;ny=-ny}
+        let ok=0,n=0;for(let k=2;k<=22;k++){const x=Math.round(P[0]+(R[0]-P[0])*k/24+nx*6),y=Math.round(P[1]+(R[1]-P[1])*k/24+ny*6);n++;if(x<0||y<0||x>=W||y>=H){ok++;continue}if(L[y*W+x]<105)ok++}return ok/n});
+      dk=o.reduce((a,v)=>a+v)/4;if(dk<.6||Math.min(...o)<.35)continue}
+    const score=avg+.25*mn+.12*Math.min(1,area/N)+.5*dk;
     if(!best||score>best.score)best={score,Q,lines:[a1,b1,a2,b2],avg,mn}}
   if(!best)return null;
   // 讓四個角依序：左上、右上、右下、左下
@@ -258,7 +262,7 @@ function darkDesk(c){const s=Math.min(1,300/Math.max(c.width,c.height)),t=mk(c.w
   const W=t.width,H=t.height,d=g.getImageData(0,0,W,H).data,a=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<4||y<4||x>=W-4||y>=H-4){const i=(y*W+x)*4;a.push(.3*d[i]+.59*d[i+1]+.11*d[i+2])}
   a.sort((m,n)=>m-n);return a[a.length>>1]<105}
 function shrinkQ(q,k){const cx=q.reduce((a,p)=>a+p[0],0)/4,cy=q.reduce((a,p)=>a+p[1],0)/4;return q.map(([x,y])=>[x+(cx-x)*k,y+(cy-y)*k])}
-function autoFix(p){let q=null;if(darkDesk(p.c)){q=heldQuad(p.c);if(q)q=shrinkQ(q,.004)}if(!q)q=deskQuad(p.c)||detect(p.c)||heldQuad(p.c);if(q){p.q=q;thumb(p);return true}
+function autoFix(p){let q=null;if(darkDesk(p.c)){q=heldQuad(p.c,true)||heldQuad(p.c);if(q)q=shrinkQ(q,.004)}if(!q)q=deskQuad(p.c)||detect(p.c)||heldQuad(p.c);if(q){p.q=q;thumb(p);return true}
   const r=trim(p.c);if(r){const{width:W,height:H}=p.c,x=r.x/W,y=r.y/H,x2=(r.x+r.w)/W,y2=(r.y+r.h)/H;p.q=[[x,y],[x2,y],[x2,y2],[x,y2]];thumb(p);return true}return false}
 // 偵測四周接近單一顏色的邊框
 function trim(c){const s=Math.min(1,600/Math.max(c.width,c.height)),t=mk(c.width*s,c.height*s),g=t.getContext("2d",{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
