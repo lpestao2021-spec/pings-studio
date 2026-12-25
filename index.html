@@ -47,6 +47,7 @@ input[type=range]{vertical-align:middle;width:170px}
 .tb{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}.tb button{min-height:40px;min-width:48px;font-size:20px;padding:0 8px}
 .ck{top:2px;right:2px}
 .th:not(.sel) .ck{color:transparent}
+.th.bad:not(.on){border-color:#e8912d}.th.okd:not(.on){border-color:#4a9d6b}#navN{flex:1;text-align:center;font-size:14px}
 #dock{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;margin-top:10px;text-align:center}#dock button{width:100%;min-height:50px}
 #big{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(10px + env(safe-area-inset-top)) 12px 40px;text-align:center}
 #bigList img{display:block;width:100%;max-width:640px;margin:0 auto 24px;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
@@ -73,13 +74,15 @@ input[type=range]{vertical-align:middle;width:170px}
   <div class="row"><button id="keep2">📤 自己選位置存（不用登入 Google）</button></div>
   <div class="msg" id="fMsg"></div>
   <div class="row" id="dLink" hidden><a id="dA" class="btn pri" target="_blank" rel="noopener" style="text-decoration:none;width:100%;text-align:center;justify-content:center">📂 打開雲端資料夾看</a></div>
-  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/24 ⑮</div>
+  <div class="msg">照片會暫存在這支手機的 App；按「存到 Google 雲端硬碟」才會另外存出去。原圖請留著<br>版本 12/25 ⑯</div>
 </div>
 
 <section id="vP">
 <div class="card" id="editor" hidden>
-  <div class="row" style="margin-top:0"><button id="mRect" class="on">▭ 手動裁切</button><button id="mQuad">◇ 拖四角拉正</button></div>
+  <div class="row" id="nav" style="margin-top:0"><button id="prev">◀ 上一張</button><span id="navN"></span><button id="next">下一張 ▶</button></div>
+  <div class="row"><button id="mRect" class="on">▭ 手動裁切</button><button id="mQuad">◇ 拖四角拉正</button></div>
   <div class="stage" id="stage"><canvas id="src"></canvas><svg id="ov"><path id="shade" fill="rgba(0,0,0,.5)" fill-rule="evenodd"/><polygon id="poly" fill="none" stroke="#fff" stroke-width="2"/></svg></div>
+  <div class="row"><button class="pri" id="okNext" style="width:100%">✓ 這張準了，看下一張</button></div>
   <div class="row"><label>轉正微調 <input type="range" id="ang" min="-15" max="15" step="0.5" value="0"></label><span id="angV">0°</span></div>
   <div class="row" id="ratios"></div>
   <div class="row"><button id="held" style="width:100%">🖐 學生拿著作品拍的：只留作品並拉正</button></div>
@@ -279,14 +282,14 @@ function trim(c){const s=Math.min(1,600/Math.max(c.width,c.height)),t=mk(c.width
 let quad=false;
 const sel=()=>list.filter(p=>p.on);
 function strip(){tuckView();persist();setTimeout(saveLabel,0);setTimeout(putLabel,0);$("batch").hidden=!list.length;$("selN").textContent=sel().length?`只處理勾選的 ${sel().length}／${list.length} 張`:`沒勾選＝處理全部 ${list.length} 張`;
-  $("strip").replaceChildren(...list.map((p,i)=>{const d=document.createElement("div");d.className="th"+(i===cur?" on":"")+(p.on?" sel":"");const m=new Image();m.src=p.t;m.alt=p.name;
+  $("strip").replaceChildren(...list.map((p,i)=>{const d=document.createElement("div");d.className="th"+(i===cur?" on":"")+(p.on?" sel":"")+(p.bad?" bad":"")+(p.ok?" okd":"");const m=new Image();m.src=p.t;m.alt=p.name;
     const btn=(t,label,fn,cls)=>{const b=document.createElement("button");b.textContent=t;b.ariaLabel=`第${i+1}張${label}`;if(cls){b.className=cls;b.style.minHeight="28px";b.style.padding="0"}b.onclick=e=>{e.stopPropagation();if(!busy)fn()};return b};
-    const bar=document.createElement("div");bar.className="tb";const n=document.createElement("span");n.textContent=i+1+(p.done===sig(p)?" 已存":"");
+    const bar=document.createElement("div");bar.className="tb";const n=document.createElement("span");n.textContent=i+1+(p.done===sig(p)?" 已存":"")+(p.ok?" ✓":"")+(p.bad?" ⚠":"");
     bar.append(btn("↺","左轉",()=>{turn(p,-1);redraw()}),n,btn("↻","右轉",()=>{turn(p,1);redraw()}));
     const sv=document.createElement("button");sv.textContent="只存這張";sv.style.width="100%";sv.style.marginTop="6px";sv.onclick=async e=>{e.stopPropagation();if(busy)return;save(await toBlob(await render(p,4000)),p.name+"_裁切.jpg",$("bMsg"))};
     d.append(m,bar,sv,btn("✓","勾選",()=>{p.on=!p.on;strip()},"ck"));d.onclick=()=>{if(busy)return;cur=i;show();$("editor").scrollIntoView({behavior:"smooth"})};return d}))}
 function redraw(){if(list[cur])show();else strip()}
-function show(){strip();$("res").hidden=true;$("pMsg").textContent="";const p=list[cur];$("editor").hidden=!p;if(!p)return;
+function show(){strip();$("res").hidden=true;$("pMsg").textContent="";const p=list[cur];$("editor").hidden=!p;if(!p)return;$("navN").textContent=`第 ${cur+1}／${list.length} 張`+(p.ok?" ✓":"")+(p.bad?" ⚠ 偵測不到":"");
   const s=$("src"),mw=Math.min(($("editor").clientWidth||600)-60,p.c.width),mh=innerHeight*.52,k=Math.min(mw/p.c.width,mh/p.c.height,1);
   s.width=p.c.width;s.height=p.c.height;s.style.width=p.c.width*k+"px";s.style.height=p.c.height*k+"px";s.getContext("2d").drawImage(p.c,0,0);
   $("ang").value=p.ang;$("angV").textContent=p.ang+"°";quad=!isRect(p.q);$("mQuad").className=quad?"on":"";$("mRect").className=quad?"":"on";$("ratios").hidden=quad;box()}
@@ -307,8 +310,8 @@ $("mRect").onclick=()=>mode(false);$("mQuad").onclick=()=>mode(true);
 function setRatio(v){ratio=v;const p=list[cur];if(!p||!v)return;const r=toRect(p.q),W=p.c.width,H=p.c.height;let w=(r[1][0]-r[0][0])*W,h=w/v,mh=(r[2][1]-r[0][1])*H;if(h>mh){h=mh;w=h*v}
   const cx=(r[0][0]+r[1][0])/2,cy=(r[0][1]+r[2][1])/2,dx=w/W/2,dy=h/H/2;p.q=[[cx-dx,cy-dy],[cx+dx,cy-dy],[cx+dx,cy+dy],[cx-dx,cy+dy]];box();thumb(p);strip();$("res").hidden=true}
 [["自由",0],["1:1",1],["3:4",.75],["4:3",4/3],["4:5",.8],["9:16",9/16]].forEach(([n,v],i)=>{const b=document.createElement("button");b.textContent=n;if(!i)b.className="on";b.onclick=()=>{[...$("ratios").children].forEach(x=>x.className="");b.className="on";setRatio(v)};$("ratios").append(b)});
-$("held").onclick=()=>{const ok=heldFix(list[cur]);show();$("pMsg").textContent=ok?"已抓出作品並拉正，可再拖角微調":"找不到作品邊界，請用「拖四角拉正」把角拖到作品四角"};
-$("auto").onclick=()=>{const ok=autoFix(list[cur]);show();$("pMsg").textContent=ok?"已處理，可再拖角微調":"偵測不到邊界，請用「拖四角拉正」把角拖到作品四角"};
+$("held").onclick=()=>{const p=list[cur],ok=heldFix(p);p.bad=!ok;p.ok=false;show();$("pMsg").textContent=ok?"已抓出作品並拉正，可再拖角微調":"找不到作品邊界，請用「拖四角拉正」把角拖到作品四角"};
+$("auto").onclick=()=>{const p=list[cur],ok=autoFix(p);p.bad=!ok;p.ok=false;show();$("pMsg").textContent=ok?"已處理，可再拖角微調":"偵測不到邊界，請用「拖四角拉正」把角拖到作品四角"};
 function turn(p,d){p.rot=(p.rot+d+4)%4;preview(p);const P=p.q;p.q=d>0?[3,0,1,2].map(i=>[1-P[i][1],P[i][0]]):[1,2,3,0].map(i=>[P[i][1],1-P[i][0]]);thumb(p)}
 function reset(p){p.rot=0;p.ang=0;preview(p);p.q=full();thumb(p)}
 $("rot").onclick=()=>{turn(list[cur],1);show()};
@@ -318,9 +321,14 @@ $("ang").onchange=()=>{thumb(list[cur]);strip()};
 const tickUI=()=>new Promise(r=>setTimeout(r,20));
 function lockUI(v){busy=v;document.querySelectorAll("button,input,select").forEach(e=>e.disabled=v)}
 async function each(label,fn){const s=sel().length?sel():[...list];if(!s.length){$("bMsg").textContent="請先選照片";return null}
-  lockUI(true);const failed=[];try{for(let i=0;i<s.length;i++){$("bMsg").textContent=`${label} ${i+1}／${s.length}`;await tickUI();try{if(await fn(s[i])===false)failed.push(list.indexOf(s[i])+1)}catch{failed.push(list.indexOf(s[i])+1)}}}finally{lockUI(false)}show();return{n:s.length,failed}}
-$("bAuto").onclick=async()=>{const r=await each("處理中",autoFix);if(r)$("bMsg").textContent=`完成 ${r.n-r.failed.length} 張`+(r.failed.length?`；第 ${r.failed.join("、")} 張偵測不到，請點開手動調`:"")};
-$("bHeld").onclick=async()=>{const r=await each("找作品四角",heldFix);if(r)$("bMsg").textContent=`完成 ${r.n-r.failed.length} 張，請看一下是否準確；不準的點開用「拖四角拉正」微調`+(r.failed.length?`；第 ${r.failed.join("、")} 張找不到作品邊界，請點開手動拖四角`:"")};
+  lockUI(true);const failed=[];try{for(let i=0;i<s.length;i++){$("bMsg").textContent=`${label} ${i+1}／${s.length}`;await tickUI();try{if(await fn(s[i])===false)failed.push(list.indexOf(s[i])+1)}catch{failed.push(list.indexOf(s[i])+1)}}}finally{lockUI(false)}show();return{n:s.length,failed,s}}
+function markRun(r){r.s.forEach(p=>{p.bad=false;p.ok=false});r.failed.forEach(n=>{if(list[n-1])list[n-1].bad=true})}
+function goto(i){if(i<0||i>=list.length)return;cur=i;show();$("editor").scrollIntoView({behavior:"smooth"})}
+function review(r){markRun(r);const k=list.indexOf(r.s[0]);if(k>=0){goto(k);$("pMsg").textContent="請看白框有沒有貼著作品邊緣：準了就按「✓ 這張準了」，不準就拖四個角"}}
+$("prev").onclick=()=>goto(cur-1);$("next").onclick=()=>goto(cur+1);
+$("okNext").onclick=()=>{const p=list[cur];if(!p)return;p.ok=true;p.bad=false;if(cur<list.length-1)goto(cur+1);else{show();$("pMsg").textContent=`${list.length} 張都看完了，可以按「② 存到相簿」`;$("strip").scrollIntoView({behavior:"smooth"})}};
+$("bAuto").onclick=async()=>{const r=await each("處理中",autoFix);if(r){$("bMsg").textContent=`完成 ${r.n-r.failed.length} 張`+(r.failed.length?`；第 ${r.failed.join("、")} 張偵測不到（標 ⚠）`:"")+"。已打開第一張，請逐張檢查";review(r)}};
+$("bHeld").onclick=async()=>{const r=await each("找作品四角",heldFix);if(r){$("bMsg").textContent=`完成 ${r.n-r.failed.length} 張`+(r.failed.length?`；第 ${r.failed.join("、")} 張找不到作品邊界（標 ⚠）`:"")+"。已打開第一張，請逐張檢查";review(r)}};
 $("bL").onclick=async()=>{if(await each("旋轉中",p=>turn(p,-1)))$("bMsg").textContent="已左轉"};
 $("bR").onclick=async()=>{if(await each("旋轉中",p=>turn(p,1)))$("bMsg").textContent="已右轉"};
 $("bReset").onclick=async()=>{if(await each("還原中",reset))$("bMsg").textContent="已還原"};
